@@ -20,11 +20,11 @@ MonoBehaviour:
     stylesAtStart: 2
   hitRadius: 0.6
   arcSegments: 8
-  lineWidthMin: 0.2
-  lineWidthMax: 0.4
-  arrowSize: 0.55
-  arrowLength: 0.45
-  arrowOutlineWidth: 0.06
+  lineWidthMin: 0.12
+  lineWidthMax: 0.26
+  arrowSize: 0.36
+  arrowLength: 0.3
+  arrowOutlineWidth: 0.04
   capVertices: 4
   hintWidthScale: 1.6
   hintSeconds: 1.5
