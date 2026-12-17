@@ -46,6 +46,8 @@ namespace Curlaway.Editor.Levels
             config = ScriptableObject.CreateInstance<LevelGenerationConfig>();
             config.ApplyDefaults();
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
+            // A folder made on disk is not an asset folder until Unity has seen it.
+            AssetDatabase.Refresh();
             AssetDatabase.CreateAsset(config, ConfigPath);
             AssetDatabase.SaveAssets();
             return config;
