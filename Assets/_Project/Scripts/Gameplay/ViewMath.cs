@@ -5,6 +5,12 @@ namespace Curlaway.Gameplay
     // Camera maths for a board whose bottom-left is world (0,0); size is the orthographic half-height.
     public static class ViewMath
     {
+        // Share of the screen height the top bar and the cutout above the safe area take together.
+        public static float TopReserved(float topBarFraction, float safeTop, float safeHeight, float screenHeight)
+        {
+            return (screenHeight - safeTop) / screenHeight + topBarFraction * safeHeight / screenHeight;
+        }
+
         // Smallest size that shows the board plus margin below the top bar on both axes.
         public static float FitSize(int w, int h, float aspect, float margin, float topFrac)
         {

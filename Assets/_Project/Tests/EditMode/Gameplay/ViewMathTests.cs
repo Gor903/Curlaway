@@ -76,5 +76,19 @@ namespace Curlaway.Tests.Gameplay
             Assert.AreEqual(2.6f, inside.x, Tol);
             Assert.AreEqual(4.4f, inside.y, Tol);
         }
+
+        [Test]
+        public void TopReserved_FullSafeArea_EqualsFraction()
+        {
+            Assert.AreEqual(0.1f, ViewMath.TopReserved(0.1f, 1920f, 1920f, 1920f), 1e-6f);
+        }
+
+        [Test]
+        public void TopReserved_Inset_AddsCutout()
+        {
+            // 100 px cutout on a 1920 px screen: the bar sits under it and is a fraction of the 1820 px that remain.
+            float expected = 100f / 1920f + 0.1f * 1820f / 1920f;
+            Assert.AreEqual(expected, ViewMath.TopReserved(0.1f, 1820f, 1820f, 1920f), 1e-6f);
+        }
     }
 }

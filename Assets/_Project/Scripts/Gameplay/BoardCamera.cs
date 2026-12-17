@@ -31,6 +31,17 @@ namespace Curlaway.Gameplay
         public float FitSizeValue => fitSize;
         public Vector2 Center => center;
 
+        // The top bar sits inside the safe area, so a cutout above it is reserved too.
+        public float TopReserved
+        {
+            get
+            {
+                Rect safe = Screen.safeArea;
+                if (Screen.height <= 0) return config.topBarFraction;
+                return ViewMath.TopReserved(config.topBarFraction, safe.yMax, safe.height, Screen.height);
+            }
+        }
+
         Camera Cam()
         {
             if (cam == null) cam = GetComponent<Camera>();
@@ -47,8 +58,9 @@ namespace Curlaway.Gameplay
         public void ResetView()
         {
             lastPixelSize = PixelSize;
-            fitSize = ViewMath.FitSize(boardWidth, boardHeight, Aspect, config.cameraMargin, config.topBarFraction);
-            fitCenter = ViewMath.FitCenter(boardWidth, boardHeight, fitSize, config.topBarFraction);
+            float reserved = TopReserved;
+            fitSize = ViewMath.FitSize(boardWidth, boardHeight, Aspect, config.cameraMargin, reserved);
+            fitCenter = ViewMath.FitCenter(boardWidth, boardHeight, fitSize, reserved);
             size = fitSize;
             center = fitCenter;
             Apply();

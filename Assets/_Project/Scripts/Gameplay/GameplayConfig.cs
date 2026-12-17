@@ -8,6 +8,7 @@ namespace Curlaway.Gameplay
     public sealed class GameplayConfig : ScriptableObject
     {
         public RulesConfig rules = new RulesConfig();
+        public ProgressConfig progress = new ProgressConfig();
 
         [Header("Taps and shape")]
         public float hitRadius;
@@ -57,6 +58,7 @@ namespace Curlaway.Gameplay
         void Reset()
         {
             rules = new RulesConfig { livesPerAttempt = 3 };
+            progress = new ProgressConfig { startingHints = 3, hintCap = 10, stylesAtStart = 2 };
             hitRadius = 0.6f;
             arcSegments = 8;
             lineWidth = 0.3f;

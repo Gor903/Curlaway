@@ -4,6 +4,9 @@
     "references": [
         "Curlaway.Core",
         "Curlaway.Gameplay",
+        "Curlaway.Save",
+        "Curlaway.UI",
+        "Curlaway.App",
         "Unity.InputSystem",
         "UnityEngine.UI"
     ],
