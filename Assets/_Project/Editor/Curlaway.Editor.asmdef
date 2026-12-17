@@ -2,7 +2,10 @@
     "name": "Curlaway.Editor",
     "rootNamespace": "Curlaway.Editor",
     "references": [
-        "Curlaway.Core"
+        "Curlaway.Core",
+        "Curlaway.Gameplay",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

@@ -3,6 +3,7 @@
     "rootNamespace": "Curlaway.Tests",
     "references": [
         "Curlaway.Core",
+        "Curlaway.Gameplay",
         "Curlaway.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

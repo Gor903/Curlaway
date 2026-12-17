@@ -45,6 +45,26 @@ namespace Curlaway.Core
             return result;
         }
 
+        // Same points as Slice without allocating; returns the count and throws when the buffer is too small.
+        public int Slice(float from, float to, Vec2[] buffer)
+        {
+            if (buffer == null) throw new ArgumentNullException(nameof(buffer));
+            from = Math.Max(0, Math.Min(from, Length));
+            to = Math.Max(from, Math.Min(to, Length));
+            int count = 0;
+            Put(buffer, ref count, PointAt(from));
+            for (int i = 0; i < points.Length; i++)
+                if (distance[i] > from && distance[i] < to) Put(buffer, ref count, points[i]);
+            Put(buffer, ref count, PointAt(to));
+            return count;
+        }
+
+        static void Put(Vec2[] buffer, ref int count, Vec2 p)
+        {
+            if (count >= buffer.Length) throw new ArgumentException("Buffer is too small for the slice.");
+            buffer[count++] = p;
+        }
+
         public float DistanceTo(Vec2 p)
         {
             float best = float.MaxValue;
