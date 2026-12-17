@@ -72,6 +72,22 @@ namespace Curlaway.Core
         }
     }
 
+    // The open arrowhead drawn over a line's tip: two arms from the tip back along the head direction, spread to each side.
+    public static class Chevron
+    {
+        // Writes wing, tip, wing into points[0..2], so a stroke through them draws the chevron.
+        public static void Build(Vec2 tip, Direction head, float length, float halfSpan, Vec2[] points)
+        {
+            if (points == null || points.Length < 3) throw new ArgumentException("points needs room for 3.");
+            Vec2 dir = Vec2.Of(head);
+            Vec2 side = new Vec2(-dir.Y, dir.X);
+            Vec2 back = tip - dir * length;
+            points[0] = back + side * halfSpan;
+            points[1] = tip;
+            points[2] = back - side * halfSpan;
+        }
+    }
+
     // A line leaving the board: the body follows its own curve, then runs straight off past the edge.
     public sealed class SlideOut
     {

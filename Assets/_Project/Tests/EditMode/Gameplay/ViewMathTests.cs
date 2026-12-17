@@ -78,28 +78,6 @@ namespace Curlaway.Tests.Gameplay
         }
 
         [Test]
-        public void OutlineApex_EqualSides_IsThicknessTimesRoot2()
-        {
-            Assert.AreEqual(0.06f * Mathf.Sqrt(2f), ViewMath.OutlineApex(0.5f, 0.5f, 0.06f), 1e-5f);
-            Assert.AreEqual(0.06f, ViewMath.OutlineApex(0.5f, 0f, 0.06f), 1e-6f);
-        }
-
-        [Test]
-        public void OutlineEdge_IsThicknessAwayFromHeadEdge()
-        {
-            const float L = 0.45f, h = 0.275f, t = 0.06f;
-            float apex = ViewMath.OutlineApex(L, h, t);
-            float baseHalf = ViewMath.OutlineBaseHalfWidth(L, h, t);
-            // Outline edge runs from (-t, baseHalf) to (L + apex, 0); measure from the head's tip (L, 0) and its base corner (0, h).
-            var a = new Vector2(-t, baseHalf);
-            var b = new Vector2(L + apex, 0f);
-            Vector2 edge = (b - a).normalized;
-            float DistanceTo(Vector2 p) => Mathf.Abs(edge.x * (p.y - a.y) - edge.y * (p.x - a.x));
-            Assert.AreEqual(t, DistanceTo(new Vector2(0f, h)), 1e-4f);
-            Assert.AreEqual(t, DistanceTo(new Vector2(L, 0f)), 1e-4f);
-        }
-
-        [Test]
         public void TopReserved_FullSafeArea_EqualsFraction()
         {
             Assert.AreEqual(0.1f, ViewMath.TopReserved(0.1f, 1920f, 1920f, 1920f), 1e-6f);

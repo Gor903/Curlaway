@@ -97,6 +97,21 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void ChevronArmsRunBackFromTheTipOnBothSides()
+        {
+            var pts = new Vec2[3];
+            Chevron.Build(new Vec2(3f, 0.5f), Direction.Right, 0.24f, 0.18f, pts);
+            Near(new Vec2(3f, 0.5f), pts[1]);
+            Near(new Vec2(2.76f, 0.68f), pts[0]);
+            Near(new Vec2(2.76f, 0.32f), pts[2]);
+            Chevron.Build(new Vec2(1f, 1f), Direction.Down, 0.2f, 0.1f, pts);
+            Assert.AreEqual(1.2f, pts[0].Y, Tol);
+            Assert.AreEqual(1.2f, pts[2].Y, Tol);
+            Assert.AreEqual(0.2f, Math.Abs(pts[0].X - pts[2].X), Tol);
+            Assert.Throws<ArgumentException>(() => Chevron.Build(Vec2.CenterOf(new GridPos(0, 0)), Direction.Up, 0.2f, 0.1f, new Vec2[2]));
+        }
+
+        [Test]
         public void SliceAndPointAtFollowTheLength()
         {
             var p = new Polyline(new[] { new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 2) });

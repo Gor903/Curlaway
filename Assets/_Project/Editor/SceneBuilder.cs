@@ -239,7 +239,7 @@ namespace Curlaway.Editor
             scaler.matchWidthOrHeight = 0.5f;
             canvasObject.AddComponent<GraphicRaycaster>();
 
-            Font font = Resources.GetBuiltinResource<Font>(FontName);
+            Font font = Resources.Load<Font>(UiSkin.FontResource) ?? Resources.GetBuiltinResource<Font>(FontName);
             RectTransform safe = Rect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one);
             safe.gameObject.AddComponent<SafeAreaFitter>();
 

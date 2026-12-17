@@ -69,11 +69,11 @@ namespace Curlaway.Gameplay
             progress = new ProgressConfig { startingHints = 3, hintCap = 10, stylesAtStart = 2 };
             hitRadius = 0.6f;
             arcSegments = 8;
-            lineWidthMin = 0.12f;
-            lineWidthMax = 0.26f;
+            lineWidthMin = 0.05f;
+            lineWidthMax = 0.1f;
             arrowSize = 0.36f;
-            arrowLength = 0.3f;
-            arrowOutlineWidth = 0.04f;
+            arrowLength = 0.24f;
+            arrowOutlineWidth = 0.03f;
             capVertices = 4;
             hintWidthScale = 1.6f;
             hintSeconds = 1.5f;

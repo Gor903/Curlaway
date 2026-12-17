@@ -20,7 +20,7 @@ namespace Curlaway.Tests.Gameplay
             GameplayConfig config = Make();
             Assert.AreEqual(config.lineWidthMax, config.ClampLineWidth(5f));
             Assert.AreEqual(config.lineWidthMin, config.ClampLineWidth(0.01f));
-            Assert.AreEqual(0.2f, config.ClampLineWidth(0.2f), 1e-6f);
+            Assert.AreEqual(0.075f, config.ClampLineWidth(0.075f), 1e-6f);
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace Curlaway.Tests.Gameplay
         public void ShippedAsset_HasOutlineBlinkAndSampleValues()
         {
             var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Config/Gameplay.asset");
-            Assert.AreEqual(0.04f, config.arrowOutlineWidth, 1e-6f);
+            Assert.AreEqual(0.03f, config.arrowOutlineWidth, 1e-6f);
             Assert.AreEqual(2, config.flashCycles);
             Assert.AreEqual(0.3f, config.flashMinAlpha, 1e-6f);
             Assert.AreEqual(1.3f, config.flashWidthScale, 1e-6f);
