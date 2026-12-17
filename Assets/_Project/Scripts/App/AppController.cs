@@ -81,7 +81,6 @@ namespace Curlaway.App
             stylesScreen.StylePressed += OnStylePressed;
             stylesScreen.BackPressed += GoHome;
             settings.SoundPressed += ToggleSound;
-            settings.MusicPressed += ToggleMusic;
             settings.HapticsPressed += ToggleHaptics;
             settings.LanguagePressed += CycleLanguage;
             settings.BackPressed += GoHome;
@@ -195,12 +194,6 @@ namespace Curlaway.App
         void ToggleSound()
         {
             Progress.Data.sound = !Progress.Data.sound;
-            SettingChanged();
-        }
-
-        void ToggleMusic()
-        {
-            Progress.Data.music = !Progress.Data.music;
             SettingChanged();
         }
 
