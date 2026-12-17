@@ -149,9 +149,13 @@ namespace Curlaway.Core
             return true;
         }
 
+        // Editor-only preview switch: every style opens, the save is untouched. Builds never set it.
+        public bool UnlockAllStyles { get; set; }
+
         public bool IsStyleUnlocked(int styleIndex)
         {
             if (styleIndex < 0) return false;
+            if (UnlockAllStyles) return true;
             if (styleIndex < config.stylesAtStart) return true;
             int chapter = styleIndex - config.stylesAtStart;
             return chapter < ChapterCount && IsChapterComplete(chapter);

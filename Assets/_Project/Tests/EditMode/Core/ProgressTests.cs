@@ -96,6 +96,19 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void UnlockAllStylesOpensEveryStyleWithoutTouchingTheSave()
+        {
+            Progress p = Fresh(2, 2);
+            p.UnlockAllStyles = true;
+            Assert.IsTrue(p.IsStyleUnlocked(2));
+            Assert.IsTrue(p.IsStyleUnlocked(8));
+            Assert.IsFalse(p.IsStyleUnlocked(-1));
+            Assert.IsFalse(p.IsChapterComplete(0));
+            p.UnlockAllStyles = false;
+            Assert.IsFalse(p.IsStyleUnlocked(2));
+        }
+
+        [Test]
         public void StyleUnlockChapter_StartStylesNone_ThenOnePerChapter()
         {
             Progress p = Fresh();

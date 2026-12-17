@@ -16,6 +16,8 @@ namespace Curlaway.Core
         public double turnChance;
         // Failed placements allowed before the attempt is given up.
         public int maxFailures;
+        // Tile every cell with winding paths and peel them from the outside in (KnotGenerator); targetDensity is then always met.
+        public bool knot;
     }
 
     public static class Generator
@@ -27,6 +29,7 @@ namespace Curlaway.Core
         public static LevelData Generate(GeneratorSettings s, ulong seed)
         {
             Validate(s);
+            if (s.knot) return KnotGenerator.Generate(s, seed);
             var rng = new Rng(seed);
             int cellCount = s.width * s.height;
             int target = (int)Math.Ceiling(s.targetDensity * cellCount);

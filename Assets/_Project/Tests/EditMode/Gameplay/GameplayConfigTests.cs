@@ -20,7 +20,7 @@ namespace Curlaway.Tests.Gameplay
             GameplayConfig config = Make();
             Assert.AreEqual(config.lineWidthMax, config.ClampLineWidth(5f));
             Assert.AreEqual(config.lineWidthMin, config.ClampLineWidth(0.01f));
-            Assert.AreEqual(0.3f, config.ClampLineWidth(0.3f), 1e-6f);
+            Assert.AreEqual(0.075f, config.ClampLineWidth(0.075f), 1e-6f);
         }
 
         [Test]
@@ -53,11 +53,18 @@ namespace Curlaway.Tests.Gameplay
         public void ShippedAsset_HasOutlineBlinkAndSampleValues()
         {
             var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Config/Gameplay.asset");
-            Assert.AreEqual(0.06f, config.arrowOutlineWidth, 1e-6f);
+            Assert.AreEqual(0.03f, config.arrowOutlineWidth, 1e-6f);
             Assert.AreEqual(2, config.flashCycles);
             Assert.AreEqual(0.3f, config.flashMinAlpha, 1e-6f);
             Assert.AreEqual(1.3f, config.flashWidthScale, 1e-6f);
             Assert.AreEqual(3, config.styleSampleLevel);
+        }
+
+        [Test]
+        public void ShippedAsset_LastSlideSlowdownIs2()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Config/Gameplay.asset");
+            Assert.AreEqual(2f, config.lastSlideSlowdown, 1e-6f);
         }
 
         [Test]

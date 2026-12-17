@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Curlaway.Audio;
 using Curlaway.Core;
 using Curlaway.Gameplay;
 using Curlaway.Save;
@@ -17,7 +18,12 @@ namespace Curlaway.App
         // Tests point the save at a temp file; null means the real per-user path.
         public static string SavePathOverride;
 
+        // Tests swap the vibration driver for a fake; null means the platform one.
+        public static IHapticsDriver HapticsDriverOverride;
+
         [SerializeField] GameplayConfig config;
+        [SerializeField] AudioConfig audioConfig;
+        [SerializeField] AudioSourcePool soundOutput;
         [SerializeField] TextAsset levels;
         [SerializeField] GameController game;
         [SerializeField] ScreenRouter router;
@@ -30,10 +36,15 @@ namespace Curlaway.App
 
         LevelSet levelSet;
         Board styleSample;
+        AudioService audio;
+        HapticsService haptics;
+        IHapticsDriver hapticsDriver;
 
         public Progress Progress { get; private set; }
         public SaveService<SaveData> Save { get; private set; }
         public GameController Game => game;
+        public AudioSourcePool SoundOutput => soundOutput;
+        public AudioConfig AudioConfig => audioConfig;
         public ScreenRouter Router => router;
         public HomeScreen Home => home;
         public LevelsScreen LevelsScreen => levelsScreen;
@@ -55,9 +66,17 @@ namespace Curlaway.App
             string path = SavePathOverride ?? SaveService<SaveData>.DefaultPath(SaveFileName);
             Save = new SaveService<SaveData>(path, d => SaveRules.Normalise(d, config.progress, total));
             Progress = new Progress(Save.Data, config.progress, sizes);
+#if UNITY_EDITOR
+            // Curlaway > Dev > Unlock All Styles; compiled out of builds.
+            Progress.UnlockAllStyles = UnityEditor.EditorPrefs.GetBool(DevPrefs.UnlockAllStyles, false);
+#endif
             Save.Data = Progress.Data;
+            audio = new AudioService(audioConfig, soundOutput, () => Progress.Data.sound);
+            hapticsDriver = HapticsDriverOverride ?? new AndroidHapticsDriver();
+            haptics = new HapticsService(() => Progress.Data.haptics, hapticsDriver);
             Strings.SelectLanguage(Strings.Resolve(Progress.Data.language, SystemLanguageCode()));
 
+            UiSkin.Apply(home.GetComponentInParent<Canvas>().rootCanvas.transform);
             home.PlayPressed += PlayNext;
             home.LevelsPressed += OpenLevels;
             home.StylesPressed += OpenStyles;
@@ -67,12 +86,13 @@ namespace Curlaway.App
             stylesScreen.StylePressed += OnStylePressed;
             stylesScreen.BackPressed += GoHome;
             settings.SoundPressed += ToggleSound;
-            settings.MusicPressed += ToggleMusic;
             settings.HapticsPressed += ToggleHaptics;
             settings.LanguagePressed += CycleLanguage;
             settings.BackPressed += GoHome;
             game.ProgressChanged += SaveNow;
             game.HomeRequested += GoHome;
+            game.LineRemoved += audio.LineRemoved;
+            game.LineBlocked += OnLineBlocked;
 
             LevelRef sampleAt = Progress.Locate(config.styleSampleLevel);
             styleSample = levelSet.chapters[sampleAt.Chapter].levels[sampleAt.Level].ToBoard();
@@ -80,6 +100,11 @@ namespace Curlaway.App
             ApplyStyle();
 
             router.Show(ScreenId.Home);
+        }
+
+        void OnDestroy()
+        {
+            (hapticsDriver as System.IDisposable)?.Dispose();
         }
 
         void Update()
@@ -143,6 +168,12 @@ namespace Curlaway.App
             else GoHome();
         }
 
+        void OnLineBlocked()
+        {
+            audio.Blocked();
+            haptics.Buzz(audioConfig.blockedBuzzMilliseconds, audioConfig.blockedBuzzAmplitude);
+        }
+
         void OnStylePressed(int index)
         {
             ChooseStyle(index);
@@ -168,12 +199,6 @@ namespace Curlaway.App
         void ToggleSound()
         {
             Progress.Data.sound = !Progress.Data.sound;
-            SettingChanged();
-        }
-
-        void ToggleMusic()
-        {
-            Progress.Data.music = !Progress.Data.music;
             SettingChanged();
         }
 

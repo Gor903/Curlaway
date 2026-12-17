@@ -5,13 +5,11 @@ using UnityEngine.UI;
 
 namespace Curlaway.UI
 {
-    // Toggles and the language cycle; it shows the save's values and reports presses, the app changes the data.
+    // Toggles and the language cycle (no music toggle in v1: the game has no music yet); it shows the save's values and reports presses, the app changes the data.
     public sealed class SettingsScreen : MonoBehaviour
     {
         [SerializeField] Button soundButton;
         [SerializeField] Text soundLabel;
-        [SerializeField] Button musicButton;
-        [SerializeField] Text musicLabel;
         [SerializeField] Button hapticsButton;
         [SerializeField] Text hapticsLabel;
         [SerializeField] Button languageButton;
@@ -23,13 +21,11 @@ namespace Curlaway.UI
         SaveData data;
 
         public event Action SoundPressed;
-        public event Action MusicPressed;
         public event Action HapticsPressed;
         public event Action LanguagePressed;
         public event Action BackPressed;
 
         public Button SoundButton => soundButton;
-        public Button MusicButton => musicButton;
         public Button HapticsButton => hapticsButton;
         public Button LanguageButton => languageButton;
         public Button BackButton => backButton;
@@ -39,7 +35,6 @@ namespace Curlaway.UI
         void Awake()
         {
             soundButton.onClick.AddListener(() => SoundPressed?.Invoke());
-            musicButton.onClick.AddListener(() => MusicPressed?.Invoke());
             hapticsButton.onClick.AddListener(() => HapticsPressed?.Invoke());
             languageButton.onClick.AddListener(() => LanguagePressed?.Invoke());
             backButton.onClick.AddListener(() => BackPressed?.Invoke());
@@ -65,7 +60,6 @@ namespace Curlaway.UI
         {
             if (data == null) return;
             soundLabel.text = Strings.Get(Strings.Key.Sound, OnOff(data.sound));
-            musicLabel.text = Strings.Get(Strings.Key.Music, OnOff(data.music));
             hapticsLabel.text = Strings.Get(Strings.Key.Haptics, OnOff(data.haptics));
             languageLabel.text = Strings.Get(Strings.Key.Language, LanguageName(data.language));
         }

@@ -53,6 +53,16 @@ namespace Curlaway.Tests.Gameplay
         }
 
         [Test]
+        public void SlideDurationFor_LastLine_IsSlowdownTimesLonger()
+        {
+            GameplayConfig c = Config();
+            float normal = LineMotion.SlideDurationFor(12f, c, false);
+            Assert.AreEqual(LineMotion.SlideDuration(12f, c.slideSpeed, c.slideAcceleration), normal, 1e-6f);
+            Assert.AreEqual(normal * c.lastSlideSlowdown, LineMotion.SlideDurationFor(12f, c, true), 1e-5f);
+            Assert.AreEqual(0f, LineMotion.SlideDurationFor(0f, c, true));
+        }
+
+        [Test]
         public void SlideDuration_NoAcceleration_IsTravelOverSpeed()
         {
             Assert.AreEqual(3f, LineMotion.SlideDuration(12f, 4f, 0f), 1e-5f);

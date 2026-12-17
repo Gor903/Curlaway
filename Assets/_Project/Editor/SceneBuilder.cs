@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Curlaway.App;
+using Curlaway.Audio;
 using Curlaway.Core;
 using Curlaway.Editor.Styles;
 using Curlaway.Gameplay;
@@ -22,6 +23,7 @@ namespace Curlaway.Editor
     {
         const string ScenePath = "Assets/_Project/Scenes/Game.unity";
         const string ConfigPath = "Assets/_Project/Config/Gameplay.asset";
+        const string AudioConfigPath = "Assets/_Project/Config/Audio.asset";
         const string MaterialPath = "Assets/_Project/Art/Materials/Line.mat";
         const string LevelsPath = "Assets/_Project/Levels/levels.json";
         const string LineShader = "Universal Render Pipeline/2D/Sprite-Unlit-Default";
@@ -57,6 +59,7 @@ namespace Curlaway.Editor
             StyleCatalog catalog = StyleBuilder.Build();
             StyleAsset style = catalog.styles[0];
             GameplayConfig config = LoadOrCreateConfig();
+            AudioConfig audioConfig = LoadOrCreateAudioConfig();
             Material material = LoadOrCreateMaterial();
             var levels = AssetDatabase.LoadAssetAtPath<TextAsset>(LevelsPath);
             if (levels == null) throw new InvalidOperationException("Missing " + LevelsPath + "; generate the levels first.");
@@ -99,6 +102,10 @@ namespace Curlaway.Editor
             Set(router, "gameWorld", game);
             var appController = app.AddComponent<AppController>();
             Set(appController, "config", config);
+            Set(appController, "audioConfig", audioConfig);
+            var soundOutput = app.AddComponent<AudioSourcePool>();
+            Set(soundOutput, "config", audioConfig);
+            Set(appController, "soundOutput", soundOutput);
             Set(appController, "levels", levels);
             Set(appController, "game", controller);
             Set(appController, "router", router);
@@ -151,6 +158,17 @@ namespace Curlaway.Editor
             return config;
         }
 
+        static AudioConfig LoadOrCreateAudioConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<AudioConfig>(AudioConfigPath);
+            if (config != null) return config;
+            config = ScriptableObject.CreateInstance<AudioConfig>();
+            config.ApplyDefaults();
+            EnsureFolder(AudioConfigPath);
+            AssetDatabase.CreateAsset(config, AudioConfigPath);
+            return config;
+        }
+
         static Material LoadOrCreateMaterial()
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
@@ -176,6 +194,8 @@ namespace Curlaway.Editor
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = style.Background;
+            // 4x MSAA from the URP asset smooths the thin lines' and chevrons' edges.
+            camera.allowMSAA = true;
             camera.transform.position = new Vector3(0f, 0f, CameraDepth);
             camera.transform.rotation = Quaternion.identity;
             return camera;
@@ -221,7 +241,7 @@ namespace Curlaway.Editor
             scaler.matchWidthOrHeight = 0.5f;
             canvasObject.AddComponent<GraphicRaycaster>();
 
-            Font font = Resources.GetBuiltinResource<Font>(FontName);
+            Font font = Resources.Load<Font>(UiSkin.FontResource) ?? Resources.GetBuiltinResource<Font>(FontName);
             RectTransform safe = Rect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one);
             safe.gameObject.AddComponent<SafeAreaFitter>();
 
@@ -338,17 +358,14 @@ namespace Curlaway.Editor
             RectTransform screen = ScreenPanel("SettingsScreen", parent, style);
             var settings = screen.gameObject.AddComponent<SettingsScreen>();
             Button sound = ButtonWith("SoundButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.74f), new Vector2(0.85f, 0.82f));
-            Button music = ButtonWith("MusicButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.64f), new Vector2(0.85f, 0.72f));
-            Button haptics = ButtonWith("HapticsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
-            Button language = ButtonWith("LanguageButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
-            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
-            Button credits = ButtonWith("CreditsButton", screen, font, Strings.Key.Credits, style, ButtonFontSize, new Vector2(0.15f, 0.24f), new Vector2(0.85f, 0.32f));
+            Button haptics = ButtonWith("HapticsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.64f), new Vector2(0.85f, 0.72f));
+            Button language = ButtonWith("LanguageButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
+            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
+            Button credits = ButtonWith("CreditsButton", screen, font, Strings.Key.Credits, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
             privacy.interactable = false;
             credits.interactable = false;
             Set(settings, "soundButton", sound);
             Set(settings, "soundLabel", sound.GetComponentInChildren<Text>());
-            Set(settings, "musicButton", music);
-            Set(settings, "musicLabel", music.GetComponentInChildren<Text>());
             Set(settings, "hapticsButton", haptics);
             Set(settings, "hapticsLabel", haptics.GetComponentInChildren<Text>());
             Set(settings, "languageButton", language);

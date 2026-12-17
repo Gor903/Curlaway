@@ -29,6 +29,8 @@ namespace Curlaway.Gameplay
         public float slideAcceleration;
         public float slideMargin;
         public float fadeDistance;
+        // The last line of a level slides this many times slower, so the clear lands.
+        public float lastSlideSlowdown;
         public float nudgeDistance;
         public float nudgeSeconds;
         public float shakeSeconds;
@@ -52,6 +54,9 @@ namespace Curlaway.Gameplay
         // Global level index of the board the Styles screen draws on every card.
         public int styleSampleLevel;
 
+        // The stretch before each tip kept straight, so the arrowhead drawn over it points the way the line leaves.
+        public float HeadStraight => Mathf.Clamp(arrowLength, 0f, LineShape.MaxHeadStraight);
+
         public float ClampLineWidth(float width)
         {
             return Mathf.Clamp(width, lineWidthMin, lineWidthMax);
@@ -64,11 +69,11 @@ namespace Curlaway.Gameplay
             progress = new ProgressConfig { startingHints = 3, hintCap = 10, stylesAtStart = 2 };
             hitRadius = 0.6f;
             arcSegments = 8;
-            lineWidthMin = 0.2f;
-            lineWidthMax = 0.4f;
-            arrowSize = 0.55f;
-            arrowLength = 0.45f;
-            arrowOutlineWidth = 0.06f;
+            lineWidthMin = 0.05f;
+            lineWidthMax = 0.1f;
+            arrowSize = 0.36f;
+            arrowLength = 0.24f;
+            arrowOutlineWidth = 0.03f;
             capVertices = 4;
             hintWidthScale = 1.6f;
             hintSeconds = 1.5f;
@@ -76,6 +81,7 @@ namespace Curlaway.Gameplay
             slideAcceleration = 30f;
             slideMargin = 0.5f;
             fadeDistance = 1.5f;
+            lastSlideSlowdown = 2f;
             nudgeDistance = 0.25f;
             nudgeSeconds = 0.08f;
             shakeSeconds = 0.3f;

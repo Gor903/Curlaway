@@ -18,6 +18,7 @@ namespace Curlaway.Gameplay
         Progress progress;
         bool hintUsed;
         bool clearRecorded;
+        int startLines;
         readonly DoubleTap doubleTap = new DoubleTap();
 
         public GameSession Session { get; private set; }
@@ -33,6 +34,9 @@ namespace Curlaway.Gameplay
 
         public event Action ProgressChanged;
         public event Action HomeRequested;
+        // Lines removed before this one, lines the level started with, and whether this is the last.
+        public event Action<int, int, bool> LineRemoved;
+        public event Action LineBlocked;
 
         void Awake()
         {
@@ -105,6 +109,7 @@ namespace Curlaway.Gameplay
 
         void ShowSession()
         {
+            startLines = Session.Board.LineCount;
             view.Build(Session.Board);
             boardCamera.Fit(Session.Board.Width, Session.Board.Height);
             hud.SetLevel(LevelIndex + 1);
@@ -153,8 +158,17 @@ namespace Curlaway.Gameplay
             }
 
             TapResult result = Session.Tap(id);
-            if (result.Outcome == TapOutcome.Removed) view.Remove(id);
-            else if (result.Outcome == TapOutcome.Blocked) view.Nudge(id, result.BlockerId);
+            if (result.Outcome == TapOutcome.Removed)
+            {
+                bool last = Session.Board.IsEmpty;
+                view.Remove(id, last);
+                LineRemoved?.Invoke(startLines - Session.Board.LineCount - 1, startLines, last);
+            }
+            else if (result.Outcome == TapOutcome.Blocked)
+            {
+                view.Nudge(id, result.BlockerId);
+                LineBlocked?.Invoke();
+            }
             hud.SetLives(Session.Lives);
             if (Session.State == SessionState.Won && !clearRecorded) RecordClear();
             RefreshPointer();
