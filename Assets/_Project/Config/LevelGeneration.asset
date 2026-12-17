@@ -36,6 +36,11 @@ MonoBehaviour:
     firstSeed: 100000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 6
       height: 6
@@ -53,6 +58,11 @@ MonoBehaviour:
     firstSeed: 200000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 7
       height: 8
@@ -70,6 +80,11 @@ MonoBehaviour:
     firstSeed: 300000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 7
       height: 9
@@ -87,6 +102,11 @@ MonoBehaviour:
     firstSeed: 400000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 8
       height: 11
@@ -104,6 +124,11 @@ MonoBehaviour:
     firstSeed: 500000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 9
       height: 12
@@ -121,6 +146,11 @@ MonoBehaviour:
     firstSeed: 600000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 10
       height: 14
@@ -138,6 +168,11 @@ MonoBehaviour:
     firstSeed: 700000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 10
       height: 15
@@ -155,6 +190,11 @@ MonoBehaviour:
     firstSeed: 800000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 11
       height: 17
@@ -172,6 +212,11 @@ MonoBehaviour:
     firstSeed: 900000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
   - generator:
       width: 12
       height: 18
@@ -189,3 +234,8 @@ MonoBehaviour:
     firstSeed: 1000000
     maxSeeds: 5000
     hardRun: 4
+    fixedGate:
+      minDensity: 0
+      minLineLength: 1
+      maxWidth: 12
+      maxHeight: 18
