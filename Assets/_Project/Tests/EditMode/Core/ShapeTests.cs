@@ -1,0 +1,122 @@
+using System;
+using Curlaway.Core;
+using NUnit.Framework;
+using static Curlaway.Tests.Core.TestBoards;
+
+namespace Curlaway.Tests.Core
+{
+    public class ShapeTests
+    {
+        const float Tol = 1e-3f;
+
+        static void Near(Vec2 expected, Vec2 actual)
+        {
+            Assert.AreEqual(expected.X, actual.X, Tol, "x of " + actual);
+            Assert.AreEqual(expected.Y, actual.Y, Tol, "y of " + actual);
+        }
+
+        [Test]
+        public void StraightLineRunsFromTailCentreToHeadEdge()
+        {
+            Polyline p = LineShape.Build(L(0, Direction.Right, 0, 0, 1, 0, 2, 0), 8);
+            Near(new Vec2(0.5f, 0.5f), p.Points[0]);
+            Near(new Vec2(3f, 0.5f), p.Points[p.Points.Count - 1]);
+            Assert.AreEqual(2.5f, p.Length, Tol);
+        }
+
+        [Test]
+        public void SingleCellIsHalfACell()
+        {
+            Polyline p = LineShape.Build(L(0, Direction.Down, 2, 2), 8);
+            Near(new Vec2(2.5f, 2f), p.Points[p.Points.Count - 1]);
+            Assert.AreEqual(0.5f, p.Length, Tol);
+        }
+
+        [Test]
+        public void CornerIsAQuarterArcOfHalfACell()
+        {
+            // right into (1,0), then up into (1,1), arrow up
+            Polyline p = LineShape.Build(L(0, Direction.Up, 0, 0, 1, 0, 1, 1), 16);
+            // tail half + arc (pi/4) + head half-cell + half to edge
+            float expected = 0.5f + (float)(Math.PI / 4) + 0.5f + 0.5f;
+            Assert.AreEqual(expected, p.Length, 2e-3f);
+            // every arc point sits half a cell from the corner (1,1)
+            foreach (Vec2 point in p.Points)
+                if (point.X > 1.01f && point.Y < 0.99f)
+                    Assert.AreEqual(0.5f, Vec2.Distance(point, new Vec2(1f, 1f)), Tol);
+            Near(new Vec2(1.5f, 2f), p.Points[p.Points.Count - 1]);
+        }
+
+        [Test]
+        public void TurnIntoTheArrowIsAnArc()
+        {
+            Polyline p = LineShape.Build(L(0, Direction.Down, 0, 1, 1, 1), 16);
+            Near(new Vec2(1.5f, 1f), p.Points[p.Points.Count - 1]);
+            Assert.AreEqual(0.5f + (float)(Math.PI / 4), p.Length, 2e-3f);
+        }
+
+        [Test]
+        public void SliceAndPointAtFollowTheLength()
+        {
+            var p = new Polyline(new[] { new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 2) });
+            Assert.AreEqual(4f, p.Length, Tol);
+            Near(new Vec2(2, 1), p.PointAt(3));
+            var slice = p.Slice(1, 3);
+            Near(new Vec2(1, 0), slice[0]);
+            Near(new Vec2(2, 0), slice[1]);
+            Near(new Vec2(2, 1), slice[2]);
+        }
+
+        [Test]
+        public void SlideOutEndsPastTheEdgeAndKeepsItsLength()
+        {
+            Line line = L(0, Direction.Right, 0, 0, 1, 0);
+            var slide = new SlideOut(line, 4, 1, 8, 0.5f);
+            Assert.AreEqual(1.5f, slide.BodyLength, Tol);
+            // tip at x=2 travels 2 to the edge, then the 1.5 body, then the margin
+            Assert.AreEqual(4f, slide.Travel, Tol);
+            var start = slide.Frame(0);
+            Near(new Vec2(0.5f, 0.5f), start[0]);
+            var end = slide.Frame(slide.Travel);
+            Assert.GreaterOrEqual(end[0].X, 4f + 0.5f - Tol);
+            var mid = slide.Frame(1f);
+            Assert.AreEqual(slide.BodyLength, new Polyline(mid).Length, Tol);
+        }
+
+        [Test]
+        public void TapInsideACellPicksItsLine()
+        {
+            Board board = B(3, 1, L(0, Direction.Up, 0, 0), L(1, Direction.Up, 1, 0, 2, 0));
+            Assert.AreEqual(1, HitTest.Pick(board, new Vec2(1.9f, 0.5f), 0.6f, 8));
+        }
+
+        [Test]
+        public void NearMissWithinRadiusStillCounts()
+        {
+            Board board = B(3, 3, L(0, Direction.Up, 1, 1));
+            Assert.AreEqual(0, HitTest.Pick(board, new Vec2(1.5f, 2.5f), 0.6f, 8));
+            Assert.AreEqual(Board.Empty, HitTest.Pick(board, new Vec2(1.5f, 2.7f), 0.6f, 8));
+        }
+
+        [Test]
+        public void BoundaryTapGoesToTheCloserCentreline()
+        {
+            // touch on the shared edge of (0,0) and (1,0): line 0 runs up through x=0.5, line 1 runs along y=0.5
+            Board board = B(3, 2, L(0, Direction.Up, 0, 0), L(1, Direction.Right, 1, 0, 2, 0));
+            Assert.AreEqual(0, HitTest.Pick(board, new Vec2(1f, 0.9f), 0.6f, 8));
+        }
+
+        [Test]
+        public void PerfectTieDoesNothing()
+        {
+            Board board = B(2, 2, L(0, Direction.Up, 0, 0, 0, 1), L(1, Direction.Up, 1, 0, 1, 1));
+            Assert.AreEqual(Board.Empty, HitTest.Pick(board, new Vec2(1f, 1f), 0.6f, 8));
+        }
+
+        [Test]
+        public void EmptyBoardIsAMiss()
+        {
+            Assert.AreEqual(Board.Empty, HitTest.Pick(B(2, 2), new Vec2(1, 1), 0.6f, 8));
+        }
+    }
+}
