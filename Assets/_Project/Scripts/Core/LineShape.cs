@@ -124,7 +124,18 @@ namespace Curlaway.Core
                 float d = float.MaxValue;
                 foreach (GridPos cell in line.Cells) d = Math.Min(d, CellDistance(touch, cell));
                 if (d > radius) continue;
-                if (d < best - Epsilon)
+                // Inside a cell is exact: the epsilon must not let a neighbour within a hair of the border compete.
+                if (d == 0 && best > 0)
+                {
+                    best = 0;
+                    nearest.Clear();
+                    nearest.Add(line.Id);
+                }
+                else if (best == 0)
+                {
+                    if (d == 0) nearest.Add(line.Id);
+                }
+                else if (d < best - Epsilon)
                 {
                     best = d;
                     nearest.Clear();
