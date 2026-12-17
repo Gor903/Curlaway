@@ -22,8 +22,7 @@ namespace Curlaway.UI
         [SerializeField] Button backButton;
         [SerializeField] RectTransform grid;
         [SerializeField] Button cellTemplate;
-        [SerializeField] Color clearedColor;
-        [SerializeField] Color openColor;
+        [SerializeField] float openAlpha;
 
         readonly List<Button> cells = new List<Button>();
         Progress progress;
@@ -89,7 +88,9 @@ namespace Curlaway.UI
                 if (slot >= size) continue;
                 CellState state = StateOf(slot);
                 cell.interactable = state != CellState.Locked;
-                cell.targetGraphic.color = state == CellState.Cleared ? clearedColor : openColor;
+                Color tinted = cell.targetGraphic.color;
+                tinted.a = state == CellState.Cleared ? 1f : openAlpha;
+                cell.targetGraphic.color = tinted;
                 cell.GetComponentInChildren<Text>().text = (progress.IndexOf(chapter, slot) + 1).ToString();
             }
         }

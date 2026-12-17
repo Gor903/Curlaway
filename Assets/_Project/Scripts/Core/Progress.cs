@@ -157,6 +157,13 @@ namespace Curlaway.Core
             return chapter < ChapterCount && IsChapterComplete(chapter);
         }
 
+        // The chapter whose completion opens the style, or -1 when it is open from the start.
+        public int StyleUnlockChapter(int styleIndex)
+        {
+            if (styleIndex < 0) throw new ArgumentOutOfRangeException(nameof(styleIndex));
+            return styleIndex < config.stylesAtStart ? -1 : styleIndex - config.stylesAtStart;
+        }
+
         // Returns true when this clear earned a hint: first flawless clear only, so replaying easy levels cannot farm hints.
         public bool RecordClear(int index, bool flawless)
         {

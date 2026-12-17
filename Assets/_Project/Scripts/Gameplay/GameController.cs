@@ -37,6 +37,7 @@ namespace Curlaway.Gameplay
         void Awake()
         {
             input.Tapped += OnTapped;
+            input.PressChanged += OnPressChanged;
             hud.BackPressed += RequestHome;
             hud.HintPressed += ShowHint;
             hud.NextPressed += Next;
@@ -45,7 +46,11 @@ namespace Curlaway.Gameplay
 
         void OnDestroy()
         {
-            if (input != null) input.Tapped -= OnTapped;
+            if (input != null)
+            {
+                input.Tapped -= OnTapped;
+                input.PressChanged -= OnPressChanged;
+            }
             if (hud == null) return;
             hud.BackPressed -= RequestHome;
             hud.HintPressed -= ShowHint;
@@ -129,11 +134,17 @@ namespace Curlaway.Gameplay
             pointer.Show(target, Session.Board);
         }
 
+        void OnPressChanged(bool down, Vector2 px)
+        {
+            bool live = down && Session != null && Session.State == SessionState.Playing;
+            view.SetPressed(live ? TapGeometry.Pick(Session.Board, boardCamera.ScreenToBoard(px), config) : Board.Empty);
+        }
+
         void OnTapped(Vector2 px)
         {
             if (Session.State != SessionState.Playing) return;
             Vector2 at = boardCamera.ScreenToBoard(px);
-            int id = HitTest.Pick(Session.Board, new Vec2(at.x, at.y), config.hitRadius, config.arcSegments);
+            int id = TapGeometry.Pick(Session.Board, at, config);
             if (id == Board.Empty)
             {
                 float slop = config.tapSlopFraction * boardCamera.PixelSize.y;

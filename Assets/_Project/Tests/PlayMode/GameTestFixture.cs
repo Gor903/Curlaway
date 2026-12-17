@@ -5,6 +5,7 @@ using System.IO;
 using Curlaway.App;
 using Curlaway.Core;
 using Curlaway.Gameplay;
+using Curlaway.Save;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -80,6 +81,23 @@ namespace Curlaway.Tests.PlayMode
             File.WriteAllText(savePath, JsonUtility.ToJson(data));
         }
 
+        protected SaveData ReadSave()
+        {
+            return new SaveService<SaveData>(savePath, d => SaveRules.Normalise(d, controller.Config.progress, app.Progress.LevelCount)).Data;
+        }
+
+        protected IEnumerator Reload()
+        {
+            // The UI module of the old scene still holds the touchscreen's last state, so the device is replaced with the scene.
+            InputSystem.RemoveDevice(touch);
+            SceneManager.LoadScene("Game");
+            touch = InputSystem.AddDevice<Touchscreen>();
+            yield return null;
+            yield return null;
+            app = UnityEngine.Object.FindAnyObjectByType<AppController>();
+            controller = app.Game;
+        }
+
         // Opens a level the way the app does and waits until the gesture input is live again.
         protected IEnumerator OpenLevel(int index)
         {
@@ -146,7 +164,7 @@ namespace Curlaway.Tests.PlayMode
 
         protected int Pick(Vector2 board)
         {
-            return HitTest.Pick(controller.Session.Board, new Vec2(board.x, board.y), controller.Config.hitRadius, controller.Config.arcSegments);
+            return TapGeometry.Pick(controller.Session.Board, board, controller.Config);
         }
 
         protected List<int> LineIds()

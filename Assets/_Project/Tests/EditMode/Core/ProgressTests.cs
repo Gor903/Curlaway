@@ -96,6 +96,17 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void StyleUnlockChapter_StartStylesNone_ThenOnePerChapter()
+        {
+            Progress p = Fresh();
+            Assert.AreEqual(-1, p.StyleUnlockChapter(0));
+            Assert.AreEqual(-1, p.StyleUnlockChapter(1));
+            Assert.AreEqual(0, p.StyleUnlockChapter(2));
+            Assert.AreEqual(6, p.StyleUnlockChapter(8));
+            Assert.Throws<ArgumentOutOfRangeException>(() => p.StyleUnlockChapter(-1));
+        }
+
+        [Test]
         public void AllClearedStillGivesAPlayTarget()
         {
             Progress p = Fresh(2);

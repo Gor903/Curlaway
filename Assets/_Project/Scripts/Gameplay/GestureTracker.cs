@@ -37,6 +37,10 @@ namespace Curlaway.Gameplay
         Vector2 lastPos;
         float lastPinchDistance;
 
+        // A single press that has not yet become a pan or a pinch.
+        public bool IsDown => mode == Mode.Down;
+        public Vector2 DownPosition => startPos;
+
         public GestureTracker(double maxTapSeconds)
         {
             this.maxTapSeconds = maxTapSeconds;

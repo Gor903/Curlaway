@@ -15,11 +15,11 @@ namespace Curlaway.Gameplay
         public int arcSegments;
 
         [Header("Line look")]
-        public float lineWidth;
         public float lineWidthMin;
         public float lineWidthMax;
         public float arrowSize;
         public float arrowLength;
+        public float arrowOutlineWidth;
         public int capVertices;
         public float hintWidthScale;
         public float hintSeconds;
@@ -35,6 +35,9 @@ namespace Curlaway.Gameplay
         public float shakeAmplitude;
         public int shakeCycles;
         public float flashSeconds;
+        public int flashCycles;
+        public float flashMinAlpha;
+        public float flashWidthScale;
 
         [Header("Camera and input")]
         public float zoomMax;
@@ -45,27 +48,27 @@ namespace Curlaway.Gameplay
         public float maxTapSeconds;
         public float doubleTapSeconds;
 
-        [Header("Theme (MinimalLight)")]
-        public Color background;
-        public Color[] accents = new Color[0];
-        public Color arrow;
-        public Color flash;
-        public Color uiText;
+        [Header("Styles")]
+        // Global level index of the board the Styles screen draws on every card.
+        public int styleSampleLevel;
 
-        public float LineWidth => Mathf.Clamp(lineWidth, lineWidthMin, lineWidthMax);
+        public float ClampLineWidth(float width)
+        {
+            return Mathf.Clamp(width, lineWidthMin, lineWidthMax);
+        }
 
-        // Starting values for a new asset; the theme is MinimalLight from the shared theme catalog.
+        // Starting values for a new asset; colours live in the style assets.
         void Reset()
         {
             rules = new RulesConfig { livesPerAttempt = 3 };
             progress = new ProgressConfig { startingHints = 3, hintCap = 10, stylesAtStart = 2 };
             hitRadius = 0.6f;
             arcSegments = 8;
-            lineWidth = 0.3f;
             lineWidthMin = 0.2f;
             lineWidthMax = 0.4f;
             arrowSize = 0.55f;
             arrowLength = 0.45f;
+            arrowOutlineWidth = 0.06f;
             capVertices = 4;
             hintWidthScale = 1.6f;
             hintSeconds = 1.5f;
@@ -79,6 +82,9 @@ namespace Curlaway.Gameplay
             shakeAmplitude = 0.08f;
             shakeCycles = 3;
             flashSeconds = 0.4f;
+            flashCycles = 2;
+            flashMinAlpha = 0.3f;
+            flashWidthScale = 1.3f;
             zoomMax = 3f;
             scrollZoomStep = 1.1f;
             cameraMargin = 0.5f;
@@ -86,17 +92,7 @@ namespace Curlaway.Gameplay
             tapSlopFraction = 0.02f;
             maxTapSeconds = 0.5f;
             doubleTapSeconds = 0.3f;
-            background = Hex("#F7F7F5");
-            accents = new[] { Hex("#141414") };
-            arrow = Hex("#141414");
-            flash = Hex("#F7F7F5");
-            uiText = Hex("#141414");
-        }
-
-        static Color Hex(string html)
-        {
-            ColorUtility.TryParseHtmlString(html, out Color color);
-            return color;
+            styleSampleLevel = 3;
         }
 
         public void ApplyDefaults()
