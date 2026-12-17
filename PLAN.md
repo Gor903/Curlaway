@@ -109,7 +109,7 @@ every game. Roles mapped onto Curlaway:
 | Background | board and screen background |
 | Accents (1–3) | line colours, cycled per line |
 | Foreground | arrowheads and the line under the finger |
-| Foreground outline | arrowhead outline, blocker flash |
+| Foreground outline | arrowhead outline |
 | UI text | all text and icons |
 
 | Style | Unlock |
@@ -129,8 +129,12 @@ hit areas never change), arc smoothness, slide-out easing and a background
 texture. A style never changes rules, board geometry or hit areas — enforced by
 a test.
 
-Every palette passes the contrast check: arrowheads against every accent, and
-UI text against the background.
+Every palette passes the contrast check (WCAG 2.1): every accent, the
+arrowheads, and the arrowhead outline against the arrowhead at 3:1, UI text
+against the background at 4.5:1. The shared palettes give arrowheads the same
+colour as some accents, so a head is separated from its line by its outline,
+not by colour. The blocker flash is a blink (alpha and width pulse), not a
+colour, so it reads in every style. (Decided 17 Dec 2026.)
 
 ## 8. Screens
 
