@@ -96,6 +96,8 @@ namespace Curlaway.Core
             public const string Credits = "credits";
             public const string PrevChapter = "prev_chapter";
             public const string NextChapter = "next_chapter";
+            public const string Styles = "styles";
+            public const string StyleLocked = "style_locked";
         }
 
         static readonly Dictionary<string, string> English = new Dictionary<string, string>
@@ -126,6 +128,8 @@ namespace Curlaway.Core
             [Key.Credits] = "Credits",
             [Key.PrevChapter] = "<",
             [Key.NextChapter] = ">",
+            [Key.Styles] = "Styles",
+            [Key.StyleLocked] = "Clear chapter {0}",
         };
 
         static readonly Dictionary<string, string> Russian = new Dictionary<string, string>
@@ -156,6 +160,8 @@ namespace Curlaway.Core
             [Key.Credits] = "Авторы",
             [Key.PrevChapter] = "<",
             [Key.NextChapter] = ">",
+            [Key.Styles] = "Стили",
+            [Key.StyleLocked] = "Пройдите главу {0}",
         };
     }
 }

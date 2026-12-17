@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System;
 using Curlaway.Core;
+using Curlaway.Themes;
 using UnityEngine;
 
 namespace Curlaway.Gameplay
@@ -35,6 +37,29 @@ namespace Curlaway.Gameplay
         int boardHeight;
 
         public int ActiveCount => visuals.Count;
+        public StyleAsset Style { get; private set; }
+        public int PressedId { get; private set; } = Board.Empty;
+
+        // Takes effect at the next Build; a board already on screen keeps the look it was built with.
+        public void SetStyle(StyleAsset style)
+        {
+            Style = style;
+        }
+
+        public bool Shows(int id)
+        {
+            return visuals.ContainsKey(id);
+        }
+
+        // Marks the line under the finger; an id that is not on the board, or Board.Empty, clears the mark.
+        public void SetPressed(int id)
+        {
+            if (visuals.TryGetValue(PressedId, out LineVisual previous)) previous.SetPressed(false);
+            PressedId = Board.Empty;
+            if (!visuals.TryGetValue(id, out LineVisual next)) return;
+            next.SetPressed(true);
+            PressedId = id;
+        }
 
         // Slides, nudges and flashes hold the result overlay back; a hint pulse does not.
         public bool IsAnimating
@@ -49,6 +74,7 @@ namespace Curlaway.Gameplay
 
         public void Build(Board board)
         {
+            if (Style == null) throw new InvalidOperationException("BoardView has no style; call SetStyle before Build.");
             if (pool == null) pool = new LinePool(transform, lineMaterial, config, PrewarmLines);
 
             for (int i = 0; i < anims.Count; i++)
@@ -56,13 +82,14 @@ namespace Curlaway.Gameplay
             anims.Clear();
             foreach (LineVisual visual in visuals.Values) pool.Release(visual);
             visuals.Clear();
+            PressedId = Board.Empty;
 
             boardWidth = board.Width;
             boardHeight = board.Height;
             foreach (Line line in board.Lines)
             {
                 LineVisual visual = pool.Get();
-                visual.Bind(line, boardWidth, boardHeight);
+                visual.Bind(line, boardWidth, boardHeight, Style);
                 visuals.Add(line.Id, visual);
             }
         }
@@ -73,6 +100,8 @@ namespace Curlaway.Gameplay
             LineVisual visual;
             if (!visuals.TryGetValue(id, out visual)) return;
             visuals.Remove(id);
+            if (PressedId == id) PressedId = Board.Empty;
+            visual.SetPressed(false);
             CancelAnims(visual);
             visual.SetWidthScale(1f);
             Begin(AnimKind.Slide, visual);
@@ -155,10 +184,11 @@ namespace Curlaway.Gameplay
             {
                 case AnimKind.Slide:
                 {
-                    float s = LineMotion.SlideDistance(anim.Time, config.slideSpeed, config.slideAcceleration);
+                    float duration = LineMotion.SlideDuration(v.Slide.Travel, config.slideSpeed, config.slideAcceleration);
+                    float s = LineMotion.EasedSlide(anim.Time, duration, v.Slide.Travel, v.Easing);
                     if (s >= v.Slide.Travel) return false;
                     v.ShowSliding(s, Vector2.zero);
-                    v.Tint(0f, LineMotion.FadeAlpha(s, v.Slide.Travel, config.fadeDistance));
+                    v.Tint(LineMotion.FadeAlpha(s, v.Slide.Travel, config.fadeDistance));
                     return true;
                 }
                 case AnimKind.Nudge:
@@ -169,9 +199,13 @@ namespace Curlaway.Gameplay
                     return true;
                 }
                 case AnimKind.Flash:
+                {
                     if (anim.Time >= config.flashSeconds) return false;
-                    v.Tint(LineMotion.FlashBlend(anim.Time, config.flashSeconds), 1f);
+                    float blink = LineMotion.Blink(anim.Time, config.flashSeconds, config.flashCycles);
+                    v.Tint(Mathf.Lerp(1f, config.flashMinAlpha, blink));
+                    v.SetWidthScale(Mathf.Lerp(1f, config.flashWidthScale, blink));
                     return true;
+                }
                 default:
                     if (anim.Time >= config.hintSeconds) return false;
                     v.SetWidthScale(Mathf.Lerp(1f, config.hintWidthScale, LineMotion.FlashBlend(anim.Time, config.hintSeconds)));
@@ -191,7 +225,8 @@ namespace Curlaway.Gameplay
                     v.ShowResting(Vector2.zero);
                     break;
                 case AnimKind.Flash:
-                    v.Tint(0f, 1f);
+                    v.Tint(1f);
+                    v.SetWidthScale(1f);
                     break;
                 default:
                     v.SetWidthScale(1f);

@@ -3,6 +3,7 @@
     "rootNamespace": "Curlaway.Gameplay",
     "references": [
         "Curlaway.Core",
+        "Curlaway.Themes",
         "Unity.InputSystem",
         "UnityEngine.UI"
     ],

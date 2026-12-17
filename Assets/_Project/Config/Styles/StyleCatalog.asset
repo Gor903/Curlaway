@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7baef9ec7474bd4d91b722d67551e9d, type: 3}
+  m_Name: StyleCatalog
+  m_EditorClassIdentifier: Curlaway.Themes::Curlaway.Themes.StyleCatalog
+  contrast:
+    minGraphic: 3
+    minText: 4.5
+  styles:
+  - {fileID: 11400000, guid: 0b57ea9aaa60b75bf853aea1c1b2f076, type: 2}
+  - {fileID: 11400000, guid: 630e69ab399e4175aa4c06ada11893f1, type: 2}
+  - {fileID: 11400000, guid: 5465bb8c66f252d109a8294191a71fd4, type: 2}
+  - {fileID: 11400000, guid: 92d314e9fb675e1f49e8d943915c66dd, type: 2}
+  - {fileID: 11400000, guid: 8cbd6113a6812dbd49890de1a09ebc74, type: 2}
+  - {fileID: 11400000, guid: b789c34f2b8da7735aeabc48bc4db8d6, type: 2}
+  - {fileID: 11400000, guid: d5c7dd3d917468415a1351bfa1ed8b20, type: 2}
+  - {fileID: 11400000, guid: 04992ac657e6bb16f8ccb0ff0cd637c5, type: 2}
+  - {fileID: 11400000, guid: 7a5a2677085274964b656cecc8086e71, type: 2}

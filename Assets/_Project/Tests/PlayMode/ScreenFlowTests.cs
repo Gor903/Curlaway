@@ -16,23 +16,6 @@ namespace Curlaway.Tests.PlayMode
     // Walks the menus, the saved progress and the teaching levels through real touch input on the real scene.
     public class ScreenFlowTests : GameTestFixture
     {
-        SaveData ReadSave()
-        {
-            return new SaveService<SaveData>(savePath, d => SaveRules.Normalise(d, controller.Config.progress, app.Progress.LevelCount)).Data;
-        }
-
-        IEnumerator Reload()
-        {
-            // The UI module of the old scene still holds the touchscreen's last state, so the device is replaced with the scene.
-            InputSystem.RemoveDevice(touch);
-            SceneManager.LoadScene("Game");
-            touch = InputSystem.AddDevice<Touchscreen>();
-            yield return null;
-            yield return null;
-            app = Object.FindAnyObjectByType<AppController>();
-            controller = app.Game;
-        }
-
         [UnityTest]
         public IEnumerator Play_OpensNextUncleared()
         {
@@ -202,12 +185,17 @@ namespace Curlaway.Tests.PlayMode
             yield return Click(app.Settings.BackButton);
             Assert.AreEqual(ScreenId.Home, app.Router.Current);
 
+            yield return Click(app.Home.StylesButton);
+            Assert.AreEqual(ScreenId.Styles, app.Router.Current);
+            yield return Click(app.StylesScreen.BackButton);
+            Assert.AreEqual(ScreenId.Home, app.Router.Current);
+
             yield return Click(app.Home.PlayButton);
             Assert.AreEqual(ScreenId.Game, app.Router.Current);
             yield return Click(Object.FindAnyObjectByType<Hud>().BackButton);
             Assert.AreEqual(ScreenId.Home, app.Router.Current);
 
-            foreach (Button open in new[] { app.Home.LevelsButton, app.Home.SettingsButton, app.Home.PlayButton })
+            foreach (Button open in new[] { app.Home.LevelsButton, app.Home.StylesButton, app.Home.SettingsButton, app.Home.PlayButton })
             {
                 yield return Click(open);
                 Assert.AreNotEqual(ScreenId.Home, app.Router.Current);

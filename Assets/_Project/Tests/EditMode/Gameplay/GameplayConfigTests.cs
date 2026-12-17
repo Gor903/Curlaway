@@ -15,15 +15,12 @@ namespace Curlaway.Tests.Gameplay
         }
 
         [Test]
-        public void LineWidth_ClampedToRange()
+        public void ClampLineWidth_ClampsToRange()
         {
             GameplayConfig config = Make();
-            config.lineWidth = 5f;
-            Assert.AreEqual(config.lineWidthMax, config.LineWidth);
-            config.lineWidth = 0.01f;
-            Assert.AreEqual(config.lineWidthMin, config.LineWidth);
-            config.lineWidth = 0.3f;
-            Assert.AreEqual(0.3f, config.LineWidth, 1e-6f);
+            Assert.AreEqual(config.lineWidthMax, config.ClampLineWidth(5f));
+            Assert.AreEqual(config.lineWidthMin, config.ClampLineWidth(0.01f));
+            Assert.AreEqual(0.3f, config.ClampLineWidth(0.3f), 1e-6f);
         }
 
         [Test]
@@ -32,15 +29,6 @@ namespace Curlaway.Tests.Gameplay
             GameplayConfig config = Make();
             Assert.AreEqual(0.6f, config.hitRadius, 1e-6f);
             Assert.AreEqual(3, config.rules.livesPerAttempt);
-        }
-
-        [Test]
-        public void Defaults_UseMinimalLightPalette()
-        {
-            GameplayConfig config = Make();
-            Assert.AreEqual(new Color32(0xF7, 0xF7, 0xF5, 0xFF), (Color32)config.background);
-            Assert.AreEqual(new Color32(0x14, 0x14, 0x14, 0xFF), (Color32)config.arrow);
-            Assert.AreEqual(1, config.accents.Length);
         }
 
         [Test]
@@ -59,6 +47,17 @@ namespace Curlaway.Tests.Gameplay
             Assert.AreEqual(3, config.progress.startingHints);
             Assert.AreEqual(10, config.progress.hintCap);
             Assert.AreEqual(2, config.progress.stylesAtStart);
+        }
+
+        [Test]
+        public void ShippedAsset_HasOutlineBlinkAndSampleValues()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Config/Gameplay.asset");
+            Assert.AreEqual(0.06f, config.arrowOutlineWidth, 1e-6f);
+            Assert.AreEqual(2, config.flashCycles);
+            Assert.AreEqual(0.3f, config.flashMinAlpha, 1e-6f);
+            Assert.AreEqual(1.3f, config.flashWidthScale, 1e-6f);
+            Assert.AreEqual(3, config.styleSampleLevel);
         }
 
         [Test]

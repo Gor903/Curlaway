@@ -65,6 +65,40 @@ namespace Curlaway.Tests.Gameplay
         }
 
         [Test]
+        public void IsDown_DuringSinglePress_FalseAfterRelease()
+        {
+            var t = Make();
+            Assert.IsFalse(t.IsDown);
+            t.Step(0.0, 1, A, default, Slop);
+            Assert.IsTrue(t.IsDown);
+            Assert.AreEqual(A.x, t.DownPosition.x, 1e-3f);
+            t.Step(0.05, 1, A + new Vector2(5, 0), default, Slop);
+            Assert.IsTrue(t.IsDown);
+            t.Step(0.1, 0, default, default, Slop);
+            Assert.IsFalse(t.IsDown);
+        }
+
+        [Test]
+        public void IsDown_FalseOncePanning()
+        {
+            var t = Make();
+            t.Step(0.0, 1, A, default, Slop);
+            t.Step(0.05, 1, A + new Vector2(50, 0), default, Slop);
+            Assert.IsFalse(t.IsDown);
+        }
+
+        [Test]
+        public void IsDown_FalseWhenPinching()
+        {
+            var t = Make();
+            t.Step(0.0, 1, A, default, Slop);
+            t.Step(0.05, 2, A, A + new Vector2(100, 0), Slop);
+            Assert.IsFalse(t.IsDown);
+            t.Step(0.1, 1, A, default, Slop);
+            Assert.IsFalse(t.IsDown);
+        }
+
+        [Test]
         public void DoubleTap_TwoTapsInWindow_True()
         {
             var d = new DoubleTap();
