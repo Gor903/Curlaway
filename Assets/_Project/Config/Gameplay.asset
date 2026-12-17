@@ -32,6 +32,7 @@ MonoBehaviour:
   slideAcceleration: 30
   slideMargin: 0.5
   fadeDistance: 1.5
+  lastSlideSlowdown: 2
   nudgeDistance: 0.25
   nudgeSeconds: 0.08
   shakeSeconds: 0.3

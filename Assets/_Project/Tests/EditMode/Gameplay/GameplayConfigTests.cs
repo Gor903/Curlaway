@@ -61,6 +61,13 @@ namespace Curlaway.Tests.Gameplay
         }
 
         [Test]
+        public void ShippedAsset_LastSlideSlowdownIs2()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Config/Gameplay.asset");
+            Assert.AreEqual(2f, config.lastSlideSlowdown, 1e-6f);
+        }
+
+        [Test]
         public void BuiltinFont_HasCyrillic()
         {
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

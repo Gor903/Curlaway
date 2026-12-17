@@ -41,6 +41,12 @@ namespace Curlaway.Gameplay
             return (-v + Mathf.Sqrt(v * v + 2f * a * travel)) / a;
         }
 
+        // The slide's length, stretched for the last line of a level.
+        public static float SlideDurationFor(float travel, GameplayConfig cfg, bool last)
+        {
+            return SlideDuration(travel, cfg.slideSpeed, cfg.slideAcceleration) * (last ? cfg.lastSlideSlowdown : 1f);
+        }
+
         // Distance along the track at time t when the style's curve shapes progress over the duration.
         public static float EasedSlide(float t, float duration, float travel, AnimationCurve easing)
         {

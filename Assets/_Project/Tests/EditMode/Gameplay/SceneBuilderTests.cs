@@ -1,5 +1,6 @@
 using System.Linq;
 using Curlaway.App;
+using Curlaway.Audio;
 using Curlaway.Core;
 using Curlaway.Editor;
 using Curlaway.Editor.Styles;
@@ -51,6 +52,7 @@ namespace Curlaway.Tests.Gameplay
             AssertWired<StyleCard>();
             AssertWired<StyleApplier>();
             AssertWired<Backdrop>();
+            AssertWired<AudioSourcePool>();
 
             Assert.IsTrue(home.gameObject.activeSelf, "Home must be the opening screen.");
             Assert.IsFalse(levels.gameObject.activeSelf);

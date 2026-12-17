@@ -29,6 +29,8 @@ namespace Curlaway.Gameplay
         public float slideAcceleration;
         public float slideMargin;
         public float fadeDistance;
+        // The last line of a level slides this many times slower, so the clear lands.
+        public float lastSlideSlowdown;
         public float nudgeDistance;
         public float nudgeSeconds;
         public float shakeSeconds;
@@ -76,6 +78,7 @@ namespace Curlaway.Gameplay
             slideAcceleration = 30f;
             slideMargin = 0.5f;
             fadeDistance = 1.5f;
+            lastSlideSlowdown = 2f;
             nudgeDistance = 0.25f;
             nudgeSeconds = 0.08f;
             shakeSeconds = 0.3f;
