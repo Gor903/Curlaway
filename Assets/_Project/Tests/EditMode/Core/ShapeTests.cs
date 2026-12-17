@@ -114,6 +114,22 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void TapJustInsideACellIsNotStolenAcrossTheBorder()
+        {
+            Board board = B(5, 4, L(1, Direction.Up, 1, 2, 2, 2), L(2, Direction.Up, 3, 2, 4, 2));
+            Assert.AreEqual(1, HitTest.Pick(board, new Vec2(2.99995f, 2.5f), 0.6f, 8));
+        }
+
+        [Test]
+        public void SlideOutDownwardsClearsTheBottomEdge()
+        {
+            var slide = new SlideOut(L(0, Direction.Down, 0, 2, 0, 1), 1, 3, 8, 0.5f);
+            Assert.AreEqual(1.5f, slide.BodyLength, Tol);
+            Assert.AreEqual(1f + 1.5f + 0.5f, slide.Travel, Tol);
+            Assert.LessOrEqual(slide.Frame(slide.Travel)[0].Y, -0.5f + Tol);
+        }
+
+        [Test]
         public void EmptyBoardIsAMiss()
         {
             Assert.AreEqual(Board.Empty, HitTest.Pick(B(2, 2), new Vec2(1, 1), 0.6f, 8));
