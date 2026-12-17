@@ -35,6 +35,7 @@ namespace Curlaway.Core
     {
         public static DifficultyMetrics Measure(Board board)
         {
+            if (board == null) throw new ArgumentNullException(nameof(board));
             if (board.IsEmpty) throw new ArgumentException("An empty board has no difficulty.");
             SolveResult result = Solver.Solve(board);
             if (!result.Solvable) throw new ArgumentException("Cannot score an unsolvable board.");
@@ -62,6 +63,7 @@ namespace Curlaway.Core
         public static double Score(DifficultyMetrics m, DifficultyWeights w)
         {
             if (w == null) throw new ArgumentNullException(nameof(w));
+            if (m.AverageFree <= 0) throw new ArgumentException("Metrics have no free lines; they did not come from Measure.");
             return w.scarcity / m.AverageFree
                  + w.lineCount * m.LineCount
                  + w.length * m.AverageLength

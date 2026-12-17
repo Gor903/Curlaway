@@ -14,6 +14,7 @@ namespace Curlaway.Core
         public int Height { get; }
         public int LineCount => lines.Count;
         public bool IsEmpty => lines.Count == 0;
+        // Live view: copy it before removing lines while iterating.
         public IEnumerable<Line> Lines => lines.Values;
 
         public Board(int width, int height, IEnumerable<Line> startLines)
@@ -29,6 +30,7 @@ namespace Curlaway.Core
 
             foreach (Line line in startLines)
             {
+                if (line == null) throw new ArgumentException("Line list contains null.");
                 if (line.Id < 0) throw new ArgumentException("Line ids must be non-negative, got " + line.Id + ".");
                 if (lines.ContainsKey(line.Id)) throw new ArgumentException("Duplicate line id " + line.Id + ".");
                 foreach (GridPos cell in line.Cells)

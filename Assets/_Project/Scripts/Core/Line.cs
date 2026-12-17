@@ -7,10 +7,11 @@ namespace Curlaway.Core
     public sealed class Line
     {
         readonly GridPos[] cells;
+        readonly IReadOnlyList<GridPos> readOnlyCells;
 
         public int Id { get; }
         public Direction HeadDirection { get; }
-        public IReadOnlyList<GridPos> Cells => cells;
+        public IReadOnlyList<GridPos> Cells => readOnlyCells;
         public GridPos Head => cells[cells.Length - 1];
         public int Length => cells.Length;
 
@@ -18,6 +19,8 @@ namespace Curlaway.Core
         {
             if (path == null || path.Count == 0)
                 throw new ArgumentException("A line needs at least one cell.", nameof(path));
+            if (!Enum.IsDefined(typeof(Direction), headDirection))
+                throw new ArgumentException("Line " + id + " has no valid head direction (" + (int)headDirection + ").", nameof(headDirection));
 
             cells = new GridPos[path.Count];
             var seen = new HashSet<GridPos>();
@@ -34,11 +37,12 @@ namespace Curlaway.Core
             if (cells.Length > 1 && cells[cells.Length - 2] == cells[cells.Length - 1].Step(headDirection))
                 throw new ArgumentException("Line " + id + " points back into itself.", nameof(headDirection));
 
+            readOnlyCells = Array.AsReadOnly(cells);
             Id = id;
             HeadDirection = headDirection;
         }
 
-        // Each change of direction along the path, including the turn into the arrowhead.
+        // Each change of direction along the path, including the turn into the arrowhead, since the eye has to follow that too.
         public int Corners
         {
             get

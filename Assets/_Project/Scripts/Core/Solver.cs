@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Curlaway.Core
@@ -34,8 +35,10 @@ namespace Curlaway.Core
     public static class Solver
     {
         // Removing a line only frees cells, so greedy removal decides solvability; the choice only shapes the trace.
+        // The trace always takes the free head nearest the last one (lowest id on ties); stored difficulty scores depend on that.
         public static SolveResult Solve(Board start)
         {
+            if (start == null) throw new ArgumentNullException(nameof(start));
             Board board = start.Clone();
             var steps = new List<SolveStep>(board.LineCount);
             GridPos? lastHead = null;
