@@ -69,6 +69,12 @@ namespace Curlaway.App
 #if UNITY_EDITOR
             // Curlaway > Dev > Unlock All Styles; compiled out of builds.
             Progress.UnlockAllStyles = UnityEditor.EditorPrefs.GetBool(DevPrefs.UnlockAllStyles, false);
+            GameController.DevLevelOverride = null;
+            if (UnityEditor.EditorPrefs.GetBool(DevPrefs.HeavyLevel, false))
+            {
+                var heavy = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(DevPrefs.HeavyLevelPath);
+                if (heavy != null) GameController.DevLevelOverride = JsonUtility.FromJson<LevelData>(heavy.text);
+            }
 #endif
             Save.Data = Progress.Data;
             audio = new AudioService(audioConfig, soundOutput, () => Progress.Data.sound);
