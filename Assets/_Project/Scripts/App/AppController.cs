@@ -66,6 +66,10 @@ namespace Curlaway.App
             string path = SavePathOverride ?? SaveService<SaveData>.DefaultPath(SaveFileName);
             Save = new SaveService<SaveData>(path, d => SaveRules.Normalise(d, config.progress, total));
             Progress = new Progress(Save.Data, config.progress, sizes);
+#if UNITY_EDITOR
+            // Curlaway > Dev > Unlock All Styles; compiled out of builds.
+            Progress.UnlockAllStyles = UnityEditor.EditorPrefs.GetBool(DevPrefs.UnlockAllStyles, false);
+#endif
             Save.Data = Progress.Data;
             audio = new AudioService(audioConfig, soundOutput, () => Progress.Data.sound);
             hapticsDriver = HapticsDriverOverride ?? new AndroidHapticsDriver();
