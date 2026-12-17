@@ -50,12 +50,22 @@ namespace Curlaway.Editor.Levels
         public static LevelSet BuildFromConfig(LevelGenerationConfig config)
         {
             var onboarding = JsonUtility.FromJson<OnboardingFile>(File.ReadAllText(OnboardingPath));
-            if (config.chapters.Length > 0)
+            if (onboarding.lessons.Length != onboarding.levels.Length)
+                throw new InvalidOperationException(OnboardingPath + " has " + onboarding.levels.Length + " levels but " + onboarding.lessons.Length + " lessons.");
+            // Work on copies so the config asset in memory never carries the onboarding levels.
+            var specs = new ChapterSpec[config.chapters.Length];
+            for (int c = 0; c < specs.Length; c++)
             {
-                config.chapters[0].fixedLevels = onboarding.levels;
-                config.chapters[0].fixedLessons = onboarding.lessons;
+                specs[c] = JsonUtility.FromJson<ChapterSpec>(JsonUtility.ToJson(config.chapters[c]));
+                if (c == 0)
+                {
+                    specs[c].fixedLevels = onboarding.levels;
+                    specs[c].fixedLessons = onboarding.lessons;
+                    if (specs[c].fixedGate.maxWidth <= 0 || specs[c].fixedGate.maxHeight <= 0)
+                        throw new InvalidOperationException("Chapter 1 fixedGate has no board size limit; set it in " + ConfigPath + ".");
+                }
             }
-            return Catalog.Build(config.chapters, config.weights);
+            return Catalog.Build(specs, config.weights);
         }
 
         public static LevelGenerationConfig LoadOrCreateConfig()
