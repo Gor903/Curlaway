@@ -112,7 +112,7 @@ namespace Curlaway.Tests.PlayMode
             {
                 int id = controller.Session.Board.FreeLines()[0];
                 Line line = controller.Session.Board.GetLine(id);
-                float travel = new SlideOut(line, controller.Session.Board.Width, controller.Session.Board.Height, controller.Config.arcSegments, controller.Config.slideMargin).Travel;
+                float travel = new SlideOut(line, controller.Session.Board.Width, controller.Session.Board.Height, controller.Config.arcSegments, controller.Config.slideMargin, controller.Config.HeadStraight).Travel;
                 lastNormal = LineMotion.SlideDurationFor(travel, controller.Config, false);
                 float start = Time.time;
                 yield return Tap(CenterOfFirstCell(line));
