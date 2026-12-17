@@ -1,39 +1,218 @@
 # Curlaway — plan
 
-## Goal
+## 1. Goal
 
-A relaxing, no-timer tap-away puzzle in the arrow-escape genre, set apart by
-smooth curved lines instead of hard 90° corners, generous tap targets and light
-ads.
+A calm, level-based tap-away logic puzzle for phones. The board is a tangle of
+curved lines, each ending in an arrowhead. Tap a line and it glides out along
+its own curve — if nothing stands in its way. Clear the board, move on.
 
-## Core loop
+What sets it apart from the arrow-escape crowd:
 
-1. A grid holds lines. Each line is a path of cells ending in an arrowhead.
-2. Corners are drawn as arcs; the logic stays on the grid.
-3. Tapping a line: if every cell from the head to the board edge is free, the
-   line slides out following its own curve, then leaves straight off the board.
-4. Tapping a blocked line costs a life and shakes it.
-5. The board is empty → level won. Lives gone → retry, or a rewarded ad for a life.
+- **Curves, not corners.** Every turn is drawn as a smooth arc; the board reads
+  like ribbons or ink strokes, not a circuit diagram.
+- **Fair taps.** Generous hit areas and pinch-zoom: a mistap never costs a life.
+- **Styles.** Selectable visual themes from the shared catalog.
+- **No ads in v1.** No network, no tracking, no interruptions.
 
-Removing a line only ever frees space, so a board never reaches a dead end: it
-is solvable exactly when repeatedly removing any free line empties it.
-Difficulty comes from reading the tangle, not from traps.
+## 2. Pillars
 
-## Scope — v1
+1. **Calm.** No timer, no energy system, no pressure screens.
+2. **Readable.** A player can always see, with enough looking, which line is free.
+3. **Fair.** The game punishes wrong thinking, never a fat finger.
+4. **Pretty in every style.** Each theme is a full look, not a recolour of one asset.
 
-- Rules, solver and level generator in an engine-free assembly, covered by EditMode tests.
-- Generated levels, scored and sorted into a difficulty curve.
-- Lives, hints (highlight a free line), progress save.
-- Daily level from a date seed.
-- Pinch-zoom and forgiving hit areas.
-- Ads: rewarded (life, hint), interstitial between levels, banner.
+## 3. Rules
 
-## Not in v1
+- The board is a grid of `W × H` cells. Each cell is empty or belongs to exactly one line.
+- A **line** is a path of 1..N orthogonally adjacent cells. One end is the
+  **head**; it points in one of four directions.
+- Corners of a line are rendered as arcs (radius = half a cell). The logic never
+  sees the arcs — it is all grid.
+- **Free line:** every cell from the head, in its direction, to the board edge is empty.
+- **Tap a free line** → it slides out: the body follows the head along its own
+  path, then leaves straight off the board. Its cells become empty.
+- **Tap a blocked line** → it nudges toward the blocker, shakes back, and the
+  player loses a life. The blocker flashes.
+- **Win:** the board is empty. **Lose:** lives reach zero → retry the level.
+- **Lives:** 3 per level, refilled on every attempt. No global energy.
+- **Hint:** highlights one free line. Hints are earned by playing (see §6).
+- **Undo:** none — removal is final and a board can never reach a dead end, so
+  undo has nothing to save the player from.
 
-Free-form (non-grid) curves, tournaments, trophies, purchases, themes.
+**Solvability.** Removing a line only frees cells, so a board is solvable exactly
+when repeatedly removing any free line empties it. The solver is a linear loop;
+there are no traps, only reading. Difficulty is perceptual: how many lines are
+free at a time, how long and tangled they are, how far the eye has to travel.
 
-## Before the first line of code
+## 4. Levels
 
-Per `_shared/CHECKLIST.md`: trademark check of the name, application id
-(`com.gor903.curlaway`), free, store language, signing key, orientation
-(portrait), minimum API level.
+- **Generated offline, curated, shipped as data.** An editor tool generates
+  levels from seeds, scores them, and writes them to a level asset. The game
+  never generates at runtime, so every player sees the same levels.
+- **Generator.** Builds a board in reverse: places lines one at a time so each
+  new line is blocked by earlier ones, filling the grid to a target density;
+  rejects boards that fail readability checks (§4.2).
+- **v1 content:** 300 levels in 10 chapters of 30.
+- **Board sizes:** from 5×5 (chapter 1) up to 12×18 (chapter 10).
+
+### 4.1 Difficulty score
+
+Computed from the solve trace, stored per level, used to order levels:
+
+- average number of free lines per step (fewer = harder)
+- line count and average line length
+- corners per line (more = harder to follow)
+- "distance" between consecutive free lines
+
+Each chapter is sorted by score, with a gentle saw-tooth: a breather level after
+every few hard ones.
+
+### 4.2 Level gate (tests)
+
+Every shipped level must:
+
+- be solvable by the solver;
+- have every cell covered at the start (or meet its chapter's density target);
+- have no line shorter than 2 cells except in chapter 1;
+- fit the screen at a minimum tap target of 48 dp per cell at max zoom;
+- be unique (no duplicate board by hash, including rotations and mirrors).
+
+### 4.3 Onboarding
+
+Levels 1–5 teach one thing each, with a hand pointer and no text walls:
+tap a free line → a blocked line costs a life → lines block each other in
+chains → curves don't change the rule → hints exist.
+
+## 5. Controls
+
+- **Tap** a line: hit-test against the nearest line cell within a radius of
+  0.6 cell; ties go to the line whose path passes closest to the touch point.
+- **Pinch** to zoom, **drag** to pan once zoomed in; double-tap resets the view.
+- A tap that lands on empty space or is ambiguous does nothing — never a life.
+
+## 6. Progression and rewards
+
+- Levels unlock in order; replaying any cleared level is allowed.
+- A level is cleared, or not — no stars in v1.
+- **Hints:** the player starts with 3; +1 for each cleared level without losing
+  a life, up to a cap of 10.
+- **Styles unlock:** two styles from the start, one more per completed chapter
+  (§7). Locked styles are visible with their unlock condition.
+
+## 7. Styles
+
+Names and palettes come from `_shared/THEMES.md`, so "Neon" means the same in
+every game. Roles mapped onto Curlaway:
+
+| Shared role | In Curlaway |
+| --- | --- |
+| Background | board and screen background |
+| Accents (1–3) | line colours, cycled per line |
+| Foreground | arrowheads and the line under the finger |
+| Foreground outline | arrowhead outline, blocker flash |
+| UI text | all text and icons |
+
+| Style | Unlock |
+| --- | --- |
+| MinimalLight | start |
+| MinimalDark | start |
+| Sumie | chapter 1 |
+| Ocean | chapter 2 |
+| Deco | chapter 3 |
+| Bauhaus | chapter 4 |
+| Neon | chapter 5 |
+| Ember | chapter 6 |
+| Crt | chapter 7 |
+
+Per style, besides colours: line cap shape, line width (in a fixed range, so
+hit areas never change), arc smoothness, slide-out easing and a background
+texture. A style never changes rules, board geometry or hit areas — enforced by
+a test.
+
+Every palette passes the contrast check: arrowheads against every accent, and
+UI text against the background.
+
+## 8. Screens
+
+1. **Home** — Play (continues the next level), Levels, Styles, Settings.
+2. **Levels** — chapters as pages, levels as a grid with cleared marks.
+3. **Game** — board; top bar with level number, lives, hint button, pause.
+4. **Win** — short celebration (lines' colours burst), Next.
+5. **Lose** — "Out of lives", Retry.
+6. **Styles** — preview of each style on a sample board, locked ones greyed.
+7. **Settings** — sound, music, haptics, language, privacy policy, credits.
+
+## 9. Feel
+
+- Slide-out: the line accelerates along its curve and fades past the edge; a
+  soft pitched tone per line, rising as the board empties.
+- Blocked: nudge, shake, short buzz (haptics), blocker flashes.
+- Last line: a slower slide and a chord.
+- 60 fps on a mid-range phone with the largest board.
+
+## 10. Platform and tech
+
+- Unity 6000.6.4f1, URP 2D, Android, **portrait locked**, ARM64.
+- Application id `com.gor903.curlaway`. Free. No purchases, no ads in v1.
+- **Permissions: none.** No network access in v1, so not even `INTERNET`.
+- Minimum API level: to be decided at phase 1 (proposal: API 24).
+- Languages v1: English and Russian.
+- Save: local file — current level, cleared levels, hints, unlocked and chosen
+  style, settings. Versioned, survives a corrupt file by falling back to defaults.
+
+### 10.1 Code layout
+
+```
+Assets/_Project/Scripts/
+  Core/      rules, solver, difficulty score, level data, save model — no UnityEngine
+  Gameplay/  board view, line renderer with arcs, input/hit-testing, game flow
+  Themes/    style data (ScriptableObject) and applier
+  UI/        screens
+  Save/      file storage
+  Audio/     sounds and haptics
+  App/       bootstrap and wiring
+Assets/_Project/Editor/   level generator tool, scene builder, release tool
+Assets/_Project/Tests/    EditMode (Core, levels gate), PlayMode (flow, styles)
+```
+
+- `Core` has no reference to UnityEngine, enforced by a test.
+- Numbers (lives, hint cap, radii, durations) live in config assets, not code.
+- No allocations in the game loop; lines and effects come from pools.
+
+## 11. Testing
+
+- **EditMode, TDD:** free-line rule, slide-out removal, life loss, win/lose,
+  solver, generator invariants, difficulty score, hint choice, save round-trip
+  and corrupt-file fallback, unlock rules, every level passes the gate (§4.2).
+- **PlayMode:** a full level played by a bot through real input; every screen
+  opens; switching style changes no geometry.
+- **On device (needs your eyes):** tap accuracy on the biggest boards, readability
+  of each style, feel of the slide-out, sound.
+
+## 12. Milestones
+
+| # | Milestone | Done when |
+| --- | --- | --- |
+| M0 | Decisions | name trademark check, app id, min API, signing key confirmed in `docs/DECISIONS.md` |
+| M1 | Core | rules, solver, difficulty score green in EditMode |
+| M2 | Generator | editor tool produces 300 levels passing the gate |
+| M3 | Playable | one scene: board, curved lines, tap, slide-out, lives, win/lose; playable on the phone |
+| M4 | Game | screens, progression, hints, save, onboarding levels |
+| M5 | Styles | all 9 styles, unlocks, contrast check |
+| M6 | Polish | sound, haptics, animations, performance on a mid-range device |
+| M7 | Release | signed `.aab`, verified artifact (no permissions), store listing, privacy policy |
+
+Each milestone is a branch and a PR; nothing ships without a fresh go-ahead.
+
+## 13. Not in v1
+
+Ads (rewarded hints/lives, interstitials, banner), purchases, daily levels,
+tournaments, trophies, stars, free-form (non-grid) curves, iOS, cloud save.
+Ideas go to a backlog, not into v1.
+
+## 14. Open decisions
+
+- Minimum API level (proposal: 24).
+- Exact chapter count and board-size ramp — to be tuned after M2 with real
+  difficulty scores.
+- Whether hints should also be buyable later, once ads/purchases come in v2.
