@@ -194,6 +194,8 @@ namespace Curlaway.Editor
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = style.Background;
+            // 4x MSAA from the URP asset smooths the thin lines' and chevrons' edges.
+            camera.allowMSAA = true;
             camera.transform.position = new Vector3(0f, 0f, CameraDepth);
             camera.transform.rotation = Quaternion.identity;
             return camera;
