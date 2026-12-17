@@ -36,7 +36,7 @@ namespace Curlaway.UI
             foreach (Line line in board.Lines)
             {
                 Polyline path = LineShape.Build(line, Mathf.Max(1, style.arcSegments), config.HeadStraight);
-                float headLength = Mathf.Min(config.arrowLength, path.Length);
+                float headLength = Mathf.Min(config.HeadStraight, path.Length);
                 var body = path.Slice(0f, path.Length - headLength);
                 Vec2 split = path.PointAt(path.Length - headLength);
                 Vec2 tip = path.PointAt(path.Length);

@@ -79,7 +79,7 @@ namespace Curlaway.Gameplay
             outlineColor = style.Outline;
             width = config.ClampLineWidth(style.lineWidth);
             Easing = style.slideEasing;
-            arrowLength = Mathf.Min(config.arrowLength, Slide.BodyLength);
+            arrowLength = Mathf.Min(config.HeadStraight, Slide.BodyLength);
 
             int vertices = style.cap == LineCap.Round ? config.capVertices : 0;
             body.numCapVertices = vertices;
