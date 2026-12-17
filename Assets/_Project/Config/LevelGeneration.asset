@@ -20,18 +20,19 @@ MonoBehaviour:
     distance: 0.15
   chapters:
   - generator:
-      width: 5
-      height: 5
-      targetDensity: 0.9
-      minLength: 1
-      maxLength: 4
-      turnChance: 0.25
-      maxFailures: 400
+      width: 7
+      height: 7
+      targetDensity: 1
+      minLength: 3
+      maxLength: 8
+      turnChance: 0.45
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.9
-      minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 3
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 100000
     maxSeeds: 5000
@@ -39,21 +40,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 6
-      height: 6
-      targetDensity: 0.9
-      minLength: 2
-      maxLength: 5
-      turnChance: 0.28
-      maxFailures: 400
+      width: 8
+      height: 9
+      targetDensity: 1
+      minLength: 4
+      maxLength: 10
+      turnChance: 0.47
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.9
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 200000
     maxSeeds: 5000
@@ -61,21 +63,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 7
-      height: 8
-      targetDensity: 0.9
-      minLength: 2
-      maxLength: 6
-      turnChance: 0.31
-      maxFailures: 400
+      width: 9
+      height: 11
+      targetDensity: 1
+      minLength: 4
+      maxLength: 12
+      turnChance: 0.48
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.9
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 300000
     maxSeeds: 5000
@@ -83,21 +86,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 7
-      height: 9
-      targetDensity: 0.9
-      minLength: 2
-      maxLength: 7
-      turnChance: 0.33999999999999997
-      maxFailures: 400
+      width: 10
+      height: 13
+      targetDensity: 1
+      minLength: 4
+      maxLength: 13
+      turnChance: 0.5
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.9
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 400000
     maxSeeds: 5000
@@ -105,21 +109,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 8
-      height: 11
-      targetDensity: 0.88
-      minLength: 2
-      maxLength: 8
-      turnChance: 0.37
-      maxFailures: 400
+      width: 11
+      height: 15
+      targetDensity: 1
+      minLength: 4
+      maxLength: 15
+      turnChance: 0.52
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.88
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 500000
     maxSeeds: 5000
@@ -127,21 +132,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 9
-      height: 12
-      targetDensity: 0.88
-      minLength: 2
-      maxLength: 9
-      turnChance: 0.4
-      maxFailures: 400
+      width: 12
+      height: 17
+      targetDensity: 1
+      minLength: 4
+      maxLength: 17
+      turnChance: 0.53
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.88
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 600000
     maxSeeds: 5000
@@ -149,21 +155,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 10
-      height: 14
-      targetDensity: 0.88
-      minLength: 2
-      maxLength: 10
-      turnChance: 0.43
-      maxFailures: 400
+      width: 13
+      height: 19
+      targetDensity: 1
+      minLength: 4
+      maxLength: 19
+      turnChance: 0.55
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.88
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 700000
     maxSeeds: 5000
@@ -171,21 +178,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 10
-      height: 15
-      targetDensity: 0.88
-      minLength: 2
-      maxLength: 10
-      turnChance: 0.45999999999999996
-      maxFailures: 400
+      width: 14
+      height: 21
+      targetDensity: 1
+      minLength: 4
+      maxLength: 20
+      turnChance: 0.57
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.88
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 800000
     maxSeeds: 5000
@@ -193,21 +201,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 11
-      height: 17
-      targetDensity: 0.88
-      minLength: 2
-      maxLength: 10
-      turnChance: 0.49
-      maxFailures: 400
+      width: 15
+      height: 23
+      targetDensity: 1
+      minLength: 4
+      maxLength: 22
+      turnChance: 0.58
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.88
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 900000
     maxSeeds: 5000
@@ -215,21 +224,22 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25
   - generator:
-      width: 12
-      height: 18
-      targetDensity: 0.88
-      minLength: 2
-      maxLength: 10
-      turnChance: 0.52
-      maxFailures: 400
+      width: 17
+      height: 25
+      targetDensity: 1
+      minLength: 4
+      maxLength: 24
+      turnChance: 0.6
+      maxFailures: 1
+      knot: 1
     gate:
-      minDensity: 0.88
-      minLineLength: 2
-      maxWidth: 12
-      maxHeight: 18
+      minDensity: 1
+      minLineLength: 4
+      maxWidth: 17
+      maxHeight: 25
     levelCount: 30
     firstSeed: 1000000
     maxSeeds: 5000
@@ -237,5 +247,5 @@ MonoBehaviour:
     fixedGate:
       minDensity: 0
       minLineLength: 1
-      maxWidth: 12
-      maxHeight: 18
+      maxWidth: 17
+      maxHeight: 25

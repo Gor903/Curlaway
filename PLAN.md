@@ -49,11 +49,14 @@ free at a time, how long and tangled they are, how far the eye has to travel.
 - **Generated offline, curated, shipped as data.** An editor tool generates
   levels from seeds, scores them, and writes them to a level asset. The game
   never generates at runtime, so every player sees the same levels.
-- **Generator.** Builds a board in reverse: places lines one at a time so each
-  new line is blocked by earlier ones, filling the grid to a target density;
-  rejects boards that fail readability checks (§4.2).
+- **Generator ("knot", decided 2026-12-17).** Tiles every cell with long
+  winding paths, then peels them off from the outside in: a path whose head can
+  see the edge goes next, and when none can, a path is cut at a cell that can.
+  The peel order reversed is the solution, so every board is full and solvable;
+  boards that fail readability checks (§4.2) are rejected.
 - **v1 content:** 300 levels in 10 chapters of 30.
-- **Board sizes:** from 5×5 (chapter 1) up to 12×18 (chapter 10).
+- **Board sizes:** from 7×7 (chapter 1, after the onboarding boards) up to
+  17×25 (chapter 10); lines average about 5 cells in chapter 1 and 12 in chapter 10.
 
 ### 4.1 Difficulty score
 
@@ -73,7 +76,7 @@ Every shipped level must:
 
 - be solvable by the solver;
 - have every cell covered at the start (or meet its chapter's density target);
-- have no line shorter than 2 cells except in chapter 1;
+- have no line shorter than 4 cells (3 in chapter 1; onboarding boards exempt);
 - fit the screen at a minimum tap target of 48 dp per cell at max zoom;
 - be unique (no duplicate board by hash, including rotations and mirrors).
 
