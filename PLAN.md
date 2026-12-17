@@ -144,7 +144,7 @@ colour, so it reads in every style. (Decided 17 Dec 2026.)
 4. **Win** — short celebration (lines' colours burst), Next.
 5. **Lose** — "Out of lives", Retry.
 6. **Styles** — preview of each style on a sample board, locked ones greyed.
-7. **Settings** — sound, music, haptics, language, privacy policy, credits.
+7. **Settings** — sound, haptics (no music toggle in v1, decided 2026-12-17), language, privacy policy, credits.
 
 ## 9. Feel
 
