@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using Curlaway.App;
 using Curlaway.Core;
+using Curlaway.Editor.Styles;
 using Curlaway.Gameplay;
+using Curlaway.Themes;
 using Curlaway.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -37,12 +39,23 @@ namespace Curlaway.Editor
         const float GridSpacing = 20f;
         const float OpenCellAlpha = 0.6f;
         const float PointerSize = 120f;
+        const int StyleColumns = 3;
+        const float CardWidth = 300f;
+        const float CardHeight = 420f;
+        const float CardSpacing = 30f;
+        const int CardFontSize = 40;
+        const int CardFontMinSize = 20;
+        const float LockedCardAlpha = 0.35f;
+        const float BackdropDepth = 20f;
+        const int BackdropSortingOrder = -100;
 
         [MenuItem("Curlaway/Build Game Scene")]
         public static void Build()
         {
             // Opening a scene unloads unused assets, so the assets are loaded after it or they arrive destroyed.
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            StyleCatalog catalog = StyleBuilder.Build();
+            StyleAsset style = catalog.styles[0];
             GameplayConfig config = LoadOrCreateConfig();
             Material material = LoadOrCreateMaterial();
             var levels = AssetDatabase.LoadAssetAtPath<TextAsset>(LevelsPath);
@@ -51,7 +64,8 @@ namespace Curlaway.Editor
             foreach (GameObject root in scene.GetRootGameObjects())
                 if (Array.IndexOf(OwnedRoots, root.name) >= 0) Object.DestroyImmediate(root);
 
-            Camera camera = SetUpCamera(config);
+            Camera camera = SetUpCamera(style);
+            SpriteRenderer backdrop = BuildBackdrop(camera, material, style);
             var boardCamera = EnsureComponent<BoardCamera>(camera.gameObject);
             Set(boardCamera, "config", config);
 
@@ -63,7 +77,7 @@ namespace Curlaway.Editor
             Set(input, "config", config);
             Set(input, "boardCamera", boardCamera);
 
-            UiParts ui = BuildUi(config);
+            UiParts ui = BuildUi(config, style);
             BuildEventSystem();
 
             var controller = game.AddComponent<GameController>();
@@ -81,6 +95,7 @@ namespace Curlaway.Editor
             Set(router, "levels", ui.Levels.gameObject);
             Set(router, "game", ui.Hud.gameObject);
             Set(router, "settings", ui.Settings.gameObject);
+            Set(router, "styles", ui.Styles.gameObject);
             Set(router, "gameWorld", game);
             var appController = app.AddComponent<AppController>();
             Set(appController, "config", config);
@@ -90,10 +105,18 @@ namespace Curlaway.Editor
             Set(appController, "home", ui.Home);
             Set(appController, "levelsScreen", ui.Levels);
             Set(appController, "settings", ui.Settings);
+            Set(appController, "stylesScreen", ui.Styles);
+            Set(appController, "styleCatalog", catalog);
+            var applier = app.AddComponent<StyleApplier>();
+            Set(applier, "boardCamera", camera);
+            Set(applier, "backdrop", backdrop);
+            Set(applier, "uiRoot", ui.Root);
+            Set(appController, "styleApplier", applier);
 
             // Home opens first; the screens and the board world are switched on by the router.
             ui.Levels.gameObject.SetActive(false);
             ui.Settings.gameObject.SetActive(false);
+            ui.Styles.gameObject.SetActive(false);
             ui.Hud.gameObject.SetActive(false);
             game.SetActive(false);
 
@@ -146,20 +169,39 @@ namespace Curlaway.Editor
             AssetDatabase.Refresh();
         }
 
-        static Camera SetUpCamera(GameplayConfig config)
+        static Camera SetUpCamera(StyleAsset style)
         {
             Camera camera = Camera.main;
             if (camera == null) throw new InvalidOperationException("Game scene has no Main Camera.");
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = config.background;
+            camera.backgroundColor = style.Background;
             camera.transform.position = new Vector3(0f, 0f, CameraDepth);
             camera.transform.rotation = Quaternion.identity;
             return camera;
         }
 
+        // The pattern behind the board; rebuilt on every run so reruns never stack a second one.
+        static SpriteRenderer BuildBackdrop(Camera camera, Material material, StyleAsset style)
+        {
+            Transform old = camera.transform.Find("Backdrop");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var go = new GameObject("Backdrop");
+            go.transform.SetParent(camera.transform, false);
+            go.transform.localPosition = new Vector3(0f, 0f, BackdropDepth);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.sprite = style.backdrop;
+            renderer.sortingOrder = BackdropSortingOrder;
+            var backdrop = go.AddComponent<Backdrop>();
+            Set(backdrop, "view", camera);
+            return renderer;
+        }
+
         sealed class UiParts
         {
+            public Transform Root;
+            public StylesScreen Styles;
             public HomeScreen Home;
             public LevelsScreen Levels;
             public SettingsScreen Settings;
@@ -167,7 +209,7 @@ namespace Curlaway.Editor
             public OnboardingPointer Pointer;
         }
 
-        static UiParts BuildUi(GameplayConfig config)
+        static UiParts BuildUi(GameplayConfig config, StyleAsset style)
         {
             var canvasObject = new GameObject("UI", typeof(RectTransform));
             var canvas = canvasObject.AddComponent<Canvas>();
@@ -183,27 +225,29 @@ namespace Curlaway.Editor
             RectTransform safe = Rect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one);
             safe.gameObject.AddComponent<SafeAreaFitter>();
 
-            var ui = new UiParts();
-            ui.Home = BuildHome(safe, font, config);
-            ui.Levels = BuildLevels(safe, font, config);
-            ui.Settings = BuildSettings(safe, font, config);
-            ui.Hud = BuildGameScreen(safe, font, config, out ui.Pointer);
+            var ui = new UiParts { Root = canvasObject.transform };
+            ui.Home = BuildHome(safe, font, style);
+            ui.Levels = BuildLevels(safe, font, style);
+            ui.Styles = BuildStyles(safe, font, config, style);
+            ui.Settings = BuildSettings(safe, font, style);
+            ui.Hud = BuildGameScreen(safe, font, config, style, out ui.Pointer);
             return ui;
         }
 
-        static HomeScreen BuildHome(Transform parent, Font font, GameplayConfig config)
+        static HomeScreen BuildHome(Transform parent, Font font, StyleAsset style)
         {
-            RectTransform screen = ScreenPanel("HomeScreen", parent, config);
+            RectTransform screen = ScreenPanel("HomeScreen", parent, style);
             var home = screen.gameObject.AddComponent<HomeScreen>();
-            Set(home, "playButton", ButtonWith("PlayButton", screen, font, Strings.Key.Play, config, ButtonFontSize, new Vector2(0.2f, 0.5f), new Vector2(0.8f, 0.58f)));
-            Set(home, "levelsButton", ButtonWith("LevelsButton", screen, font, Strings.Key.Levels, config, ButtonFontSize, new Vector2(0.2f, 0.4f), new Vector2(0.8f, 0.48f)));
-            Set(home, "settingsButton", ButtonWith("SettingsButton", screen, font, Strings.Key.Settings, config, ButtonFontSize, new Vector2(0.2f, 0.3f), new Vector2(0.8f, 0.38f)));
+            Set(home, "playButton", ButtonWith("PlayButton", screen, font, Strings.Key.Play, style, ButtonFontSize, new Vector2(0.2f, 0.5f), new Vector2(0.8f, 0.58f)));
+            Set(home, "levelsButton", ButtonWith("LevelsButton", screen, font, Strings.Key.Levels, style, ButtonFontSize, new Vector2(0.2f, 0.4f), new Vector2(0.8f, 0.48f)));
+            Set(home, "stylesButton", ButtonWith("StylesButton", screen, font, Strings.Key.Styles, style, ButtonFontSize, new Vector2(0.2f, 0.3f), new Vector2(0.8f, 0.38f)));
+            Set(home, "settingsButton", ButtonWith("SettingsButton", screen, font, Strings.Key.Settings, style, ButtonFontSize, new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.28f)));
             return home;
         }
 
-        static LevelsScreen BuildLevels(Transform parent, Font font, GameplayConfig config)
+        static LevelsScreen BuildLevels(Transform parent, Font font, StyleAsset style)
         {
-            RectTransform screen = ScreenPanel("LevelsScreen", parent, config);
+            RectTransform screen = ScreenPanel("LevelsScreen", parent, style);
             var levels = screen.gameObject.AddComponent<LevelsScreen>();
             RectTransform grid = Rect("Grid", screen, new Vector2(0.05f, 0.2f), new Vector2(0.95f, 0.85f));
             var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
@@ -212,33 +256,93 @@ namespace Curlaway.Editor
             layout.cellSize = new Vector2(GridCell, GridCell);
             layout.spacing = new Vector2(GridSpacing, GridSpacing);
             layout.childAlignment = TextAnchor.UpperCenter;
-            Button cell = ButtonWith("CellTemplate", grid, font, null, config, ButtonFontSize, Vector2.zero, Vector2.one);
+            Button cell = ButtonWith("CellTemplate", grid, font, null, style, ButtonFontSize, Vector2.zero, Vector2.one);
             cell.gameObject.SetActive(false);
             Set(levels, "grid", grid);
             Set(levels, "cellTemplate", cell);
-            SetColor(levels, "clearedColor", config.uiText);
-            Color open = config.uiText;
-            open.a = OpenCellAlpha;
-            SetColor(levels, "openColor", open);
+            SetFloat(levels, "openAlpha", OpenCellAlpha);
 
             // Built after the grid so the buttons sit above any cell that spills over in a short window.
-            Set(levels, "chapterLabel", Label("ChapterLabel", screen, font, config.uiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.2f, 0.88f), new Vector2(0.8f, 0.96f)));
-            Set(levels, "prevButton", ButtonWith("PrevButton", screen, font, Strings.Key.PrevChapter, config, ButtonFontSize, new Vector2(0.05f, 0.89f), new Vector2(0.18f, 0.95f)));
-            Set(levels, "nextButton", ButtonWith("NextButton", screen, font, Strings.Key.NextChapter, config, ButtonFontSize, new Vector2(0.82f, 0.89f), new Vector2(0.95f, 0.95f)));
-            Set(levels, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, config, ButtonFontSize, new Vector2(0.25f, 0.05f), new Vector2(0.75f, 0.13f)));
+            Set(levels, "chapterLabel", Label("ChapterLabel", screen, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.2f, 0.88f), new Vector2(0.8f, 0.96f)));
+            Set(levels, "prevButton", ButtonWith("PrevButton", screen, font, Strings.Key.PrevChapter, style, ButtonFontSize, new Vector2(0.05f, 0.89f), new Vector2(0.18f, 0.95f)));
+            Set(levels, "nextButton", ButtonWith("NextButton", screen, font, Strings.Key.NextChapter, style, ButtonFontSize, new Vector2(0.82f, 0.89f), new Vector2(0.95f, 0.95f)));
+            Set(levels, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.05f), new Vector2(0.75f, 0.13f)));
             return levels;
         }
 
-        static SettingsScreen BuildSettings(Transform parent, Font font, GameplayConfig config)
+        static StylesScreen BuildStyles(Transform parent, Font font, GameplayConfig config, StyleAsset style)
         {
-            RectTransform screen = ScreenPanel("SettingsScreen", parent, config);
+            RectTransform screen = ScreenPanel("StylesScreen", parent, style);
+            var styles = screen.gameObject.AddComponent<StylesScreen>();
+            RectTransform grid = Rect("Grid", screen, new Vector2(0.05f, 0.14f), new Vector2(0.95f, 0.87f));
+            var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            layout.constraintCount = StyleColumns;
+            layout.cellSize = new Vector2(CardWidth, CardHeight);
+            layout.spacing = new Vector2(CardSpacing, CardSpacing);
+            layout.childAlignment = TextAnchor.UpperCenter;
+            StyleCard card = BuildCard(grid, font);
+            card.gameObject.SetActive(false);
+            Set(styles, "grid", grid);
+            Set(styles, "cardTemplate", card);
+            Set(styles, "config", config);
+            SetFloat(styles, "lockedAlpha", LockedCardAlpha);
+
+            Text title = Label("TitleLabel", screen, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.2f, 0.89f), new Vector2(0.8f, 0.97f));
+            Localise(title, Strings.Key.Styles);
+            Set(styles, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.04f), new Vector2(0.75f, 0.12f)));
+            return styles;
+        }
+
+        // The card draws itself in its own style, so none of its graphics carry a StyleTint.
+        static StyleCard BuildCard(Transform parent, Font font)
+        {
+            RectTransform rect = Rect("StyleCard", parent, Vector2.zero, Vector2.one);
+            var image = rect.gameObject.AddComponent<Image>();
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            // A locked card must keep its own colours, not the grey of a disabled button.
+            ColorBlock colors = button.colors;
+            colors.disabledColor = Color.white;
+            button.colors = colors;
+
+            RectTransform previewRect = Rect("Preview", rect, new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.94f));
+            var preview = previewRect.gameObject.AddComponent<StylePreview>();
+            preview.raycastTarget = false;
+            Text nameLabel = CardLabel("NameLabel", rect, font, new Vector2(0f, 0.2f), new Vector2(1f, 0.32f));
+            Text lockLabel = CardLabel("LockLabel", rect, font, new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.18f));
+            RectTransform markRect = Rect("ChosenMark", rect, new Vector2(0.8f, 0.86f), new Vector2(0.94f, 0.94f));
+            var mark = markRect.gameObject.AddComponent<Image>();
+            mark.raycastTarget = false;
+
+            var card = rect.gameObject.AddComponent<StyleCard>();
+            Set(card, "button", button);
+            Set(card, "preview", preview);
+            Set(card, "nameLabel", nameLabel);
+            Set(card, "lockLabel", lockLabel);
+            Set(card, "chosenMark", mark);
+            return card;
+        }
+
+        static Text CardLabel(string name, Transform parent, Font font, Vector2 min, Vector2 max)
+        {
+            Text text = PlainLabel(name, parent, font, TextAnchor.MiddleCenter, CardFontSize, min, max);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = CardFontMinSize;
+            text.resizeTextMaxSize = CardFontSize;
+            return text;
+        }
+
+        static SettingsScreen BuildSettings(Transform parent, Font font, StyleAsset style)
+        {
+            RectTransform screen = ScreenPanel("SettingsScreen", parent, style);
             var settings = screen.gameObject.AddComponent<SettingsScreen>();
-            Button sound = ButtonWith("SoundButton", screen, font, null, config, ButtonFontSize, new Vector2(0.15f, 0.74f), new Vector2(0.85f, 0.82f));
-            Button music = ButtonWith("MusicButton", screen, font, null, config, ButtonFontSize, new Vector2(0.15f, 0.64f), new Vector2(0.85f, 0.72f));
-            Button haptics = ButtonWith("HapticsButton", screen, font, null, config, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
-            Button language = ButtonWith("LanguageButton", screen, font, null, config, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
-            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, config, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
-            Button credits = ButtonWith("CreditsButton", screen, font, Strings.Key.Credits, config, ButtonFontSize, new Vector2(0.15f, 0.24f), new Vector2(0.85f, 0.32f));
+            Button sound = ButtonWith("SoundButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.74f), new Vector2(0.85f, 0.82f));
+            Button music = ButtonWith("MusicButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.64f), new Vector2(0.85f, 0.72f));
+            Button haptics = ButtonWith("HapticsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
+            Button language = ButtonWith("LanguageButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
+            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
+            Button credits = ButtonWith("CreditsButton", screen, font, Strings.Key.Credits, style, ButtonFontSize, new Vector2(0.15f, 0.24f), new Vector2(0.85f, 0.32f));
             privacy.interactable = false;
             credits.interactable = false;
             Set(settings, "soundButton", sound);
@@ -251,26 +355,26 @@ namespace Curlaway.Editor
             Set(settings, "languageLabel", language.GetComponentInChildren<Text>());
             Set(settings, "privacyButton", privacy);
             Set(settings, "creditsButton", credits);
-            Set(settings, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, config, ButtonFontSize, new Vector2(0.25f, 0.08f), new Vector2(0.75f, 0.16f)));
+            Set(settings, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.08f), new Vector2(0.75f, 0.16f)));
             return settings;
         }
 
         // The game screen has no background of its own: the board is drawn by the camera behind the canvas.
-        static Hud BuildGameScreen(Transform parent, Font font, GameplayConfig config, out OnboardingPointer pointer)
+        static Hud BuildGameScreen(Transform parent, Font font, GameplayConfig config, StyleAsset style, out OnboardingPointer pointer)
         {
             RectTransform screen = Rect("GameScreen", parent, Vector2.zero, Vector2.one);
             RectTransform bar = Rect("TopBar", screen, new Vector2(0, 1 - config.topBarFraction), Vector2.one);
-            Button back = ButtonWith("BackButton", bar, font, Strings.Key.Back, config, ButtonFontSize, new Vector2(0.02f, 0.2f), new Vector2(0.16f, 0.8f));
-            Text level = Label("LevelLabel", bar, font, config.uiText, TextAnchor.MiddleLeft, LabelFontSize, new Vector2(0.18f, 0), new Vector2(0.45f, 1));
-            Text lives = Label("LivesLabel", bar, font, config.uiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.45f, 0), new Vector2(0.68f, 1));
-            Button hint = ButtonWith("HintButton", bar, font, null, config, ButtonFontSize, new Vector2(0.72f, 0.2f), new Vector2(0.96f, 0.8f));
+            Button back = ButtonWith("BackButton", bar, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.02f, 0.2f), new Vector2(0.16f, 0.8f));
+            Text level = Label("LevelLabel", bar, font, style, StyleRole.UiText, TextAnchor.MiddleLeft, LabelFontSize, new Vector2(0.18f, 0), new Vector2(0.45f, 1));
+            Text lives = Label("LivesLabel", bar, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.45f, 0), new Vector2(0.68f, 1));
+            Button hint = ButtonWith("HintButton", bar, font, null, style, ButtonFontSize, new Vector2(0.72f, 0.2f), new Vector2(0.96f, 0.8f));
 
-            GameObject win = Panel("WinPanel", screen, font, Strings.Key.LevelCleared, config);
-            Text winHint = Label("HintEarnedLabel", win.transform, font, config.uiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0, 0.4f), new Vector2(1, 0.5f));
+            GameObject win = Panel("WinPanel", screen, font, Strings.Key.LevelCleared, style);
+            Text winHint = Label("HintEarnedLabel", win.transform, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0, 0.4f), new Vector2(1, 0.5f));
             Localise(winHint, Strings.Key.HintEarned);
-            Button next = ButtonWith("NextButton", win.transform, font, Strings.Key.Next, config, ButtonFontSize, new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.4f));
-            GameObject lose = Panel("LosePanel", screen, font, Strings.Key.OutOfLives, config);
-            Button retry = ButtonWith("RetryButton", lose.transform, font, Strings.Key.Retry, config, ButtonFontSize, new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.4f));
+            Button next = ButtonWith("NextButton", win.transform, font, Strings.Key.Next, style, ButtonFontSize, new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.4f));
+            GameObject lose = Panel("LosePanel", screen, font, Strings.Key.OutOfLives, style);
+            Button retry = ButtonWith("RetryButton", lose.transform, font, Strings.Key.Retry, style, ButtonFontSize, new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.4f));
             win.SetActive(false);
             lose.SetActive(false);
 
@@ -278,7 +382,7 @@ namespace Curlaway.Editor
             hand.sizeDelta = new Vector2(PointerSize, PointerSize);
             var image = hand.gameObject.AddComponent<Image>();
             image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>(KnobPath);
-            image.color = config.uiText;
+            Tint(image, StyleRole.UiText, 1f, style);
             image.raycastTarget = false;
             pointer = hand.gameObject.AddComponent<OnboardingPointer>();
             Set(pointer, "hand", hand);
@@ -319,27 +423,45 @@ namespace Curlaway.Editor
             return rect;
         }
 
-        static Text Label(string name, Transform parent, Font font, Color color, TextAnchor anchor, int size, Vector2 min, Vector2 max)
+        static Text Label(string name, Transform parent, Font font, StyleAsset style, StyleRole role, TextAnchor anchor, int size, Vector2 min, Vector2 max)
+        {
+            Text text = PlainLabel(name, parent, font, anchor, size, min, max);
+            Tint(text, role, 1f, style);
+            return text;
+        }
+
+        // A label with no tint, for text a screen colours itself.
+        static Text PlainLabel(string name, Transform parent, Font font, TextAnchor anchor, int size, Vector2 min, Vector2 max)
         {
             RectTransform rect = Rect(name, parent, min, max);
             var text = rect.gameObject.AddComponent<Text>();
             text.font = font;
-            text.color = color;
             text.alignment = anchor;
             text.fontSize = size;
             text.raycastTarget = false;
             return text;
         }
 
+        // Colours the graphic for the first style now, and leaves a StyleTint so a later style recolours it.
+        static void Tint(Graphic graphic, StyleRole role, float alpha, StyleAsset style)
+        {
+            var tint = graphic.gameObject.AddComponent<StyleTint>();
+            var serialized = new SerializedObject(tint);
+            serialized.FindProperty("role").enumValueIndex = (int)role;
+            serialized.FindProperty("alpha").floatValue = alpha;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            tint.Apply(style);
+        }
+
         // A null captionKey leaves the caption for code to fill, as for labels that carry a number or a state.
-        static Button ButtonWith(string name, Transform parent, Font font, string captionKey, GameplayConfig config, int size, Vector2 min, Vector2 max)
+        static Button ButtonWith(string name, Transform parent, Font font, string captionKey, StyleAsset style, int size, Vector2 min, Vector2 max)
         {
             RectTransform rect = Rect(name, parent, min, max);
             var image = rect.gameObject.AddComponent<Image>();
-            image.color = config.uiText;
+            Tint(image, StyleRole.UiText, 1f, style);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
-            Text caption = Label("Caption", rect, font, config.background, TextAnchor.MiddleCenter, size, Vector2.zero, Vector2.one);
+            Text caption = Label("Caption", rect, font, style, StyleRole.Background, TextAnchor.MiddleCenter, size, Vector2.zero, Vector2.one);
             if (captionKey != null) Localise(caption, captionKey);
             return button;
         }
@@ -350,22 +472,20 @@ namespace Curlaway.Editor
             SetString(localised, "key", key);
         }
 
-        static RectTransform ScreenPanel(string name, Transform parent, GameplayConfig config)
+        static RectTransform ScreenPanel(string name, Transform parent, StyleAsset style)
         {
             RectTransform rect = Rect(name, parent, Vector2.zero, Vector2.one);
             var image = rect.gameObject.AddComponent<Image>();
-            image.color = config.background;
+            Tint(image, StyleRole.Backdrop, 1f, style);
             return rect;
         }
 
-        static GameObject Panel(string name, Transform parent, Font font, string titleKey, GameplayConfig config)
+        static GameObject Panel(string name, Transform parent, Font font, string titleKey, StyleAsset style)
         {
             RectTransform rect = Rect(name, parent, Vector2.zero, Vector2.one);
             var image = rect.gameObject.AddComponent<Image>();
-            Color color = config.background;
-            color.a = PanelAlpha;
-            image.color = color;
-            Text text = Label("Title", rect, font, config.uiText, TextAnchor.MiddleCenter, PanelFontSize, new Vector2(0, 0.5f), new Vector2(1, 0.7f));
+            Tint(image, StyleRole.Background, PanelAlpha, style);
+            Text text = Label("Title", rect, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, PanelFontSize, new Vector2(0, 0.5f), new Vector2(1, 0.7f));
             Localise(text, titleKey);
             return rect.gameObject;
         }
@@ -392,10 +512,10 @@ namespace Curlaway.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void SetColor(Object target, string field, Color value)
+        static void SetFloat(Object target, string field, float value)
         {
             var serialized = new SerializedObject(target);
-            serialized.FindProperty(field).colorValue = value;
+            serialized.FindProperty(field).floatValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }

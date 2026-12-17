@@ -55,6 +55,21 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void StyleLocked_FormatsChapterInBothLanguages()
+        {
+            Assert.AreEqual("Styles", Get(Strings.Lang_English, Strings.Key.Styles));
+            Assert.AreEqual("Стили", Get(Strings.Lang_Russian, Strings.Key.Styles));
+            Assert.AreEqual("Clear chapter 3", string.Format(Get(Strings.Lang_English, Strings.Key.StyleLocked), 3));
+            Assert.AreEqual("Пройдите главу 3", string.Format(Get(Strings.Lang_Russian, Strings.Key.StyleLocked), 3));
+        }
+
+        static string Get(string lang, string key)
+        {
+            Strings.TryGet(lang, key, out string value);
+            return value;
+        }
+
+        [Test]
         public void Resolve_EmptyChoice_UsesShippedSystem_ElseEnglish()
         {
             Assert.AreEqual("ru", Strings.Resolve("", "ru"));

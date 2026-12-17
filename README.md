@@ -8,4 +8,4 @@ Status: pre-production. See [PLAN.md](PLAN.md).
 
 - Engine: Unity 6000.6.4f1, URP, 2D
 - Platform: Android, portrait
-- Free, no ads, no network permissions in v1
+- Free, no ads, no network access in v1 (only the `VIBRATE` permission)

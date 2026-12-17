@@ -64,6 +64,25 @@ namespace Curlaway.Tests.Save
         }
 
         [Test]
+        public void RoundTrip_ChosenStyle_Survives()
+        {
+            SaveService<SaveData> first = Open();
+            first.Data.chosenStyle = "Sumie";
+            Assert.IsTrue(first.Save());
+
+            Assert.AreEqual("Sumie", Open().Data.chosenStyle);
+        }
+
+        [Test]
+        public void V1FileWithoutChosenStyle_LoadsEmpty()
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(path, "{\"version\":1,\"hints\":4}");
+
+            Assert.AreEqual("", Open().Data.chosenStyle);
+        }
+
+        [Test]
         public void CorruptFile_FallsBackToNewGame_MarksCorrupt_NextSaveRecovers()
         {
             Directory.CreateDirectory(dir);

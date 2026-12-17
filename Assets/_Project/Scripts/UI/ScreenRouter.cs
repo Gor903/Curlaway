@@ -8,6 +8,7 @@ namespace Curlaway.UI
         Levels,
         Game,
         Settings,
+        Styles,
     }
 
     // Exactly one screen is active at a time; the board world is active only behind the Game screen.
@@ -17,6 +18,7 @@ namespace Curlaway.UI
         [SerializeField] GameObject levels;
         [SerializeField] GameObject game;
         [SerializeField] GameObject settings;
+        [SerializeField] GameObject styles;
         [SerializeField] GameObject gameWorld;
 
         public ScreenId Current { get; private set; } = ScreenId.Home;
@@ -28,6 +30,7 @@ namespace Curlaway.UI
             levels.SetActive(id == ScreenId.Levels);
             game.SetActive(id == ScreenId.Game);
             settings.SetActive(id == ScreenId.Settings);
+            styles.SetActive(id == ScreenId.Styles);
             gameWorld.SetActive(id == ScreenId.Game);
         }
     }

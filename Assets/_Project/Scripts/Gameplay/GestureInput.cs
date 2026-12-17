@@ -14,13 +14,23 @@ namespace Curlaway.Gameplay
         // Set until every pointer is up, so a press that started elsewhere never ends as a board tap.
         bool ignoring;
         bool wasPressed;
+        bool reportedDown;
 
         public event Action<Vector2> Tapped;
+        // True when a single finger lands, false when it lifts or turns into a pan or pinch; fires before Tapped.
+        public event Action<bool, Vector2> PressChanged;
 
         void OnEnable()
         {
             tracker = new GestureTracker(config.maxTapSeconds);
             ignoring = true;
+        }
+
+        void OnDisable()
+        {
+            if (!reportedDown) return;
+            reportedDown = false;
+            PressChanged?.Invoke(false, default);
         }
 
         void Update()
@@ -34,6 +44,12 @@ namespace Curlaway.Gameplay
             if (ignoring) pressed = 0;
 
             GestureFrame frame = tracker.Step(Time.unscaledTimeAsDouble, pressed, p0, p1, config.tapSlopFraction * px.y);
+            if (tracker.IsDown != reportedDown)
+            {
+                reportedDown = tracker.IsDown;
+                PressChanged?.Invoke(reportedDown, tracker.DownPosition);
+            }
+
             switch (frame.Kind)
             {
                 case GestureKind.Tap:

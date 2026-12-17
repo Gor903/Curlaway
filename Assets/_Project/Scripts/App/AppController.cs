@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Curlaway.Core;
 using Curlaway.Gameplay;
 using Curlaway.Save;
+using Curlaway.Themes;
 using Curlaway.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,8 +24,12 @@ namespace Curlaway.App
         [SerializeField] HomeScreen home;
         [SerializeField] LevelsScreen levelsScreen;
         [SerializeField] SettingsScreen settings;
+        [SerializeField] StylesScreen stylesScreen;
+        [SerializeField] StyleCatalog styleCatalog;
+        [SerializeField] StyleApplier styleApplier;
 
         LevelSet levelSet;
+        Board styleSample;
 
         public Progress Progress { get; private set; }
         public SaveService<SaveData> Save { get; private set; }
@@ -33,6 +38,8 @@ namespace Curlaway.App
         public HomeScreen Home => home;
         public LevelsScreen LevelsScreen => levelsScreen;
         public SettingsScreen Settings => settings;
+        public StylesScreen StylesScreen => stylesScreen;
+        public int StyleIndex { get; private set; }
 
         void Start()
         {
@@ -53,9 +60,12 @@ namespace Curlaway.App
 
             home.PlayPressed += PlayNext;
             home.LevelsPressed += OpenLevels;
+            home.StylesPressed += OpenStyles;
             home.SettingsPressed += OpenSettings;
             levelsScreen.LevelPressed += OnLevelPressed;
             levelsScreen.BackPressed += GoHome;
+            stylesScreen.StylePressed += OnStylePressed;
+            stylesScreen.BackPressed += GoHome;
             settings.SoundPressed += ToggleSound;
             settings.MusicPressed += ToggleMusic;
             settings.HapticsPressed += ToggleHaptics;
@@ -63,6 +73,11 @@ namespace Curlaway.App
             settings.BackPressed += GoHome;
             game.ProgressChanged += SaveNow;
             game.HomeRequested += GoHome;
+
+            LevelRef sampleAt = Progress.Locate(config.styleSampleLevel);
+            styleSample = levelSet.chapters[sampleAt.Chapter].levels[sampleAt.Level].ToBoard();
+            StyleIndex = StyleChoice.Resolve(styleCatalog.Names(), Progress.Data.chosenStyle, Progress.IsStyleUnlocked);
+            ApplyStyle();
 
             router.Show(ScreenId.Home);
         }
@@ -92,6 +107,24 @@ namespace Curlaway.App
             levelsScreen.Show(Progress, Progress.Locate(Progress.NextLevel).Chapter);
         }
 
+        public void OpenStyles()
+        {
+            router.Show(ScreenId.Styles);
+            RefreshStyles();
+        }
+
+        // False when the style is locked or unknown, so a stray press can never change the look.
+        public bool ChooseStyle(int index)
+        {
+            if (index < 0 || index >= styleCatalog.Count || !Progress.IsStyleUnlocked(index)) return false;
+            StyleIndex = index;
+            Progress.Data.chosenStyle = styleCatalog[index].Name;
+            ApplyStyle();
+            SaveNow();
+            RefreshStyles();
+            return true;
+        }
+
         public void OpenSettings()
         {
             router.Show(ScreenId.Settings);
@@ -108,6 +141,23 @@ namespace Curlaway.App
         {
             if (router.Current == ScreenId.Home) Application.Quit();
             else GoHome();
+        }
+
+        void OnStylePressed(int index)
+        {
+            ChooseStyle(index);
+        }
+
+        void ApplyStyle()
+        {
+            StyleAsset style = styleCatalog[StyleIndex];
+            styleApplier.Apply(style);
+            game.View.SetStyle(style);
+        }
+
+        void RefreshStyles()
+        {
+            stylesScreen.Show(styleCatalog, Progress, StyleIndex, styleSample);
         }
 
         void OnLevelPressed(int index)
