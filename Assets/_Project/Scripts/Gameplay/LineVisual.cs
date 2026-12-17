@@ -4,14 +4,13 @@ using UnityEngine;
 
 namespace Curlaway.Gameplay
 {
-    // One line on screen: a body strip, an arrowhead triangle and the outline triangle behind it; pooled and re-bound per level.
+    // One line on screen: a body strip, an open chevron head over its tip and a wider outline chevron under everything; pooled and re-bound per level.
     public sealed class LineVisual
     {
+        // The outline sits under the body too, so it only shows where the chevron's arms cross other lines.
+        const int OutlineOrder = -1;
         const int BodyOrder = 0;
-        const int OutlineOrder = 1;
-        const int HeadOrder = 2;
-        // Below this the head has no direction, so the outline collapses onto the tip.
-        const float MinHeadLength = 1e-5f;
+        const int HeadOrder = 1;
 
         readonly GameObject root;
         readonly LineRenderer body;
@@ -19,13 +18,13 @@ namespace Curlaway.Gameplay
         readonly LineRenderer head;
         readonly GameplayConfig config;
         Vec2[] buffer = new Vec2[0];
+        readonly Vec2[] chevron = new Vec2[3];
         Color bodyColor;
         Color headColor;
         Color outlineColor;
         float width;
         float alpha = 1f;
         float widthScale = 1f;
-        float outlineWidth;
         bool pressed;
         float arrowLength;
 
@@ -45,10 +44,11 @@ namespace Curlaway.Gameplay
             Setup(body, material, BodyOrder);
             Setup(outline, material, OutlineOrder);
             Setup(head, material, HeadOrder);
-            outline.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
-            head.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
-            outline.positionCount = 2;
-            head.positionCount = 2;
+            outline.positionCount = 3;
+            head.positionCount = 3;
+            // The chevron is always round at its ends and its point, whatever the body's cap.
+            outline.numCapVertices = outline.numCornerVertices = config.capVertices;
+            head.numCapVertices = head.numCornerVertices = config.capVertices;
             root.SetActive(false);
         }
 
@@ -113,8 +113,8 @@ namespace Curlaway.Gameplay
         public void SetWidthScale(float scale)
         {
             body.widthMultiplier = width * scale;
-            head.widthMultiplier = config.arrowSize * scale;
-            outline.widthMultiplier = outlineWidth * scale;
+            head.widthMultiplier = width * scale;
+            outline.widthMultiplier = (width + 2f * config.arrowOutlineWidth) * scale;
             widthScale = scale;
         }
 
@@ -145,56 +145,20 @@ namespace Curlaway.Gameplay
             renderer.endColor = color;
         }
 
-        // The last arrowLength of the path is the triangle, the rest is the strip.
+        // The body runs the whole path to the tip; the chevron's arms open back over its straight last stretch.
         void Show(int n, Vector2 offset)
         {
-            float remaining = arrowLength;
-            int i = n - 1;
-            Vec2 split = buffer[0];
-            while (i > 0)
-            {
-                float segment = Vec2.Distance(buffer[i - 1], buffer[i]);
-                if (segment >= remaining)
-                {
-                    split = Vec2.Lerp(buffer[i], buffer[i - 1], segment <= 0f ? 0f : remaining / segment);
-                    break;
-                }
-                remaining -= segment;
-                i--;
-            }
+            body.positionCount = n;
+            for (int k = 0; k < n; k++)
+                body.SetPosition(k, new Vector3(buffer[k].X + offset.x, buffer[k].Y + offset.y, 0f));
 
-            int bodyCount = Mathf.Max(i + 1, 2);
-            body.positionCount = bodyCount;
-            for (int k = 0; k < bodyCount; k++)
+            Chevron.Build(buffer[n - 1], Line.HeadDirection, arrowLength, config.arrowSize * 0.5f, chevron);
+            for (int k = 0; k < 3; k++)
             {
-                Vec2 p = k < i ? buffer[k] : split;
-                body.SetPosition(k, new Vector3(p.X + offset.x, p.Y + offset.y, 0f));
+                var p = new Vector3(chevron[k].X + offset.x, chevron[k].Y + offset.y, 0f);
+                head.SetPosition(k, p);
+                outline.SetPosition(k, p);
             }
-            Vec2 tip = buffer[n - 1];
-            var splitAt = new Vector3(split.X + offset.x, split.Y + offset.y, 0f);
-            var tipAt = new Vector3(tip.X + offset.x, tip.Y + offset.y, 0f);
-            head.SetPosition(0, splitAt);
-            head.SetPosition(1, tipAt);
-            ShowOutline(splitAt, tipAt);
-        }
-
-        // The outline triangle starts a little behind the head's base and ends a little past its tip, so it frames the head all round.
-        void ShowOutline(Vector3 split, Vector3 tip)
-        {
-            float length = Vector3.Distance(split, tip);
-            if (length < MinHeadLength)
-            {
-                outline.SetPosition(0, tip);
-                outline.SetPosition(1, tip);
-                return;
-            }
-            Vector3 dir = (tip - split) / length;
-            float t = config.arrowOutlineWidth;
-            float half = config.arrowSize * 0.5f;
-            outlineWidth = 2f * ViewMath.OutlineBaseHalfWidth(length, half, t);
-            outline.widthMultiplier = outlineWidth * widthScale;
-            outline.SetPosition(0, split - dir * t);
-            outline.SetPosition(1, tip + dir * ViewMath.OutlineApex(length, config.arrowSize * 0.5f, t));
         }
     }
 }

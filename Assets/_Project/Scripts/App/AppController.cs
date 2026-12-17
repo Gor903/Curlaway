@@ -76,6 +76,7 @@ namespace Curlaway.App
             haptics = new HapticsService(() => Progress.Data.haptics, hapticsDriver);
             Strings.SelectLanguage(Strings.Resolve(Progress.Data.language, SystemLanguageCode()));
 
+            UiSkin.Apply(home.GetComponentInParent<Canvas>().rootCanvas.transform);
             home.PlayPressed += PlayNext;
             home.LevelsPressed += OpenLevels;
             home.StylesPressed += OpenStyles;

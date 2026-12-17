@@ -11,21 +11,6 @@ namespace Curlaway.Gameplay
             return (screenHeight - safeTop) / screenHeight + topBarFraction * safeHeight / screenHeight;
         }
 
-        // How far an outline triangle's apex sits beyond the tip so its edges stay a constant thickness from the head's.
-        public static float OutlineApex(float headLength, float halfBase, float thickness)
-        {
-            if (halfBase <= 0f) return thickness;
-            return thickness * Mathf.Sqrt(headLength * headLength + halfBase * halfBase) / halfBase;
-        }
-
-        // Half the outline's base width, so its slanted edges stay the same thickness from the head's as the apex does.
-        public static float OutlineBaseHalfWidth(float headLength, float halfBase, float thickness)
-        {
-            if (headLength <= 0f) return halfBase + thickness;
-            float slant = Mathf.Sqrt(headLength * headLength + halfBase * halfBase);
-            return halfBase + thickness * (halfBase + slant) / headLength;
-        }
-
         // Smallest size that shows the board plus margin below the top bar on both axes.
         public static float FitSize(int w, int h, float aspect, float margin, float topFrac)
         {
