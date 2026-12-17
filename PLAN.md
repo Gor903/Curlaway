@@ -109,7 +109,7 @@ every game. Roles mapped onto Curlaway:
 | Background | board and screen background |
 | Accents (1–3) | line colours, cycled per line |
 | Foreground | arrowheads and the line under the finger |
-| Foreground outline | arrowhead outline, blocker flash |
+| Foreground outline | arrowhead outline |
 | UI text | all text and icons |
 
 | Style | Unlock |
@@ -129,8 +129,12 @@ hit areas never change), arc smoothness, slide-out easing and a background
 texture. A style never changes rules, board geometry or hit areas — enforced by
 a test.
 
-Every palette passes the contrast check: arrowheads against every accent, and
-UI text against the background.
+Every palette passes the contrast check (WCAG 2.1): every accent, the
+arrowheads, and the arrowhead outline against the arrowhead at 3:1, UI text
+against the background at 4.5:1. The shared palettes give arrowheads the same
+colour as some accents, so a head is separated from its line by its outline,
+not by colour. The blocker flash is a blink (alpha and width pulse), not a
+colour, so it reads in every style. (Decided 17 Dec 2026.)
 
 ## 8. Screens
 
@@ -155,7 +159,7 @@ UI text against the background.
 - Unity 6000.6.4f1, URP 2D, Android, **portrait locked**, ARM64.
 - Application id `com.gor903.curlaway`. Free. No purchases, no ads in v1.
 - **Permissions: none.** No network access in v1, so not even `INTERNET`.
-- Minimum API level: to be decided at phase 1 (proposal: API 24).
+- Minimum API level 26, target API 36 (decided 17 Dec 2026).
 - Languages v1: English and Russian.
 - Save: local file — current level, cleared levels, hints, unlocked and chosen
   style, settings. Versioned, survives a corrupt file by falling back to defaults.
@@ -212,7 +216,7 @@ Ideas go to a backlog, not into v1.
 
 ## 14. Open decisions
 
-- Minimum API level (proposal: 24).
+- ~~Minimum API level~~ — decided: 26.
 - Exact chapter count and board-size ramp — to be tuned after M2 with real
   difficulty scores.
 - Whether hints should also be buyable later, once ads/purchases come in v2.

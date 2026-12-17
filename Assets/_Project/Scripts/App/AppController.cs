@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using Curlaway.Core;
+using Curlaway.Gameplay;
+using Curlaway.Save;
+using Curlaway.UI;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Curlaway.App
+{
+    // Owns the level set, the player's progress and the save, and moves between screens.
+    public sealed class AppController : MonoBehaviour
+    {
+        const string SaveFileName = "save.json";
+
+        // Tests point the save at a temp file; null means the real per-user path.
+        public static string SavePathOverride;
+
+        [SerializeField] GameplayConfig config;
+        [SerializeField] TextAsset levels;
+        [SerializeField] GameController game;
+        [SerializeField] ScreenRouter router;
+        [SerializeField] HomeScreen home;
+        [SerializeField] LevelsScreen levelsScreen;
+        [SerializeField] SettingsScreen settings;
+
+        LevelSet levelSet;
+
+        public Progress Progress { get; private set; }
+        public SaveService<SaveData> Save { get; private set; }
+        public GameController Game => game;
+        public ScreenRouter Router => router;
+        public HomeScreen Home => home;
+        public LevelsScreen LevelsScreen => levelsScreen;
+        public SettingsScreen Settings => settings;
+
+        void Start()
+        {
+            levelSet = JsonUtility.FromJson<LevelSet>(levels.text);
+            var sizes = new List<int>();
+            int total = 0;
+            foreach (ChapterLevels chapter in levelSet.chapters)
+            {
+                sizes.Add(chapter.levels.Length);
+                total += chapter.levels.Length;
+            }
+
+            string path = SavePathOverride ?? SaveService<SaveData>.DefaultPath(SaveFileName);
+            Save = new SaveService<SaveData>(path, d => SaveRules.Normalise(d, config.progress, total));
+            Progress = new Progress(Save.Data, config.progress, sizes);
+            Save.Data = Progress.Data;
+            Strings.SelectLanguage(Strings.Resolve(Progress.Data.language, SystemLanguageCode()));
+
+            home.PlayPressed += PlayNext;
+            home.LevelsPressed += OpenLevels;
+            home.SettingsPressed += OpenSettings;
+            levelsScreen.LevelPressed += OnLevelPressed;
+            levelsScreen.BackPressed += GoHome;
+            settings.SoundPressed += ToggleSound;
+            settings.MusicPressed += ToggleMusic;
+            settings.HapticsPressed += ToggleHaptics;
+            settings.LanguagePressed += CycleLanguage;
+            settings.BackPressed += GoHome;
+            game.ProgressChanged += SaveNow;
+            game.HomeRequested += GoHome;
+
+            router.Show(ScreenId.Home);
+        }
+
+        void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Back();
+        }
+
+        public bool OpenLevel(int index)
+        {
+            if (index < 0 || index >= Progress.LevelCount || !Progress.IsUnlocked(index)) return false;
+            router.Show(ScreenId.Game);
+            game.Begin(levelSet, Progress, index);
+            return true;
+        }
+
+        public void PlayNext()
+        {
+            OpenLevel(Progress.NextLevel);
+        }
+
+        public void OpenLevels()
+        {
+            router.Show(ScreenId.Levels);
+            levelsScreen.Show(Progress, Progress.Locate(Progress.NextLevel).Chapter);
+        }
+
+        public void OpenSettings()
+        {
+            router.Show(ScreenId.Settings);
+            settings.Show(Progress.Data);
+        }
+
+        public void GoHome()
+        {
+            router.Show(ScreenId.Home);
+        }
+
+        // Android Back arrives as Escape; Home is the root, so Back there leaves the app.
+        public void Back()
+        {
+            if (router.Current == ScreenId.Home) Application.Quit();
+            else GoHome();
+        }
+
+        void OnLevelPressed(int index)
+        {
+            OpenLevel(index);
+        }
+
+        void ToggleSound()
+        {
+            Progress.Data.sound = !Progress.Data.sound;
+            SettingChanged();
+        }
+
+        void ToggleMusic()
+        {
+            Progress.Data.music = !Progress.Data.music;
+            SettingChanged();
+        }
+
+        void ToggleHaptics()
+        {
+            Progress.Data.haptics = !Progress.Data.haptics;
+            SettingChanged();
+        }
+
+        void CycleLanguage()
+        {
+            Progress.Data.language = Strings.NextChoice(Progress.Data.language);
+            Strings.SelectLanguage(Strings.Resolve(Progress.Data.language, SystemLanguageCode()));
+            SettingChanged();
+        }
+
+        void SettingChanged()
+        {
+            SaveNow();
+            settings.Show(Progress.Data);
+        }
+
+        void SaveNow()
+        {
+            Save.Save();
+        }
+
+        static string SystemLanguageCode()
+        {
+            return Application.systemLanguage == SystemLanguage.Russian ? Strings.Lang_Russian : Strings.Lang_English;
+        }
+    }
+}

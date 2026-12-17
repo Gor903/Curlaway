@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+
+namespace Curlaway.Core
+{
+    // Everything the player keeps between runs. Public fields for Unity's serializer; Normalise repairs what it reads.
+    [Serializable]
+    public sealed class SaveData
+    {
+        public int version;
+        // By global level index, chapter after chapter.
+        public bool[] cleared = new bool[0];
+        public int hints;
+        public string chosenStyle = "";
+        public bool sound = true;
+        public bool music = true;
+        public bool haptics = true;
+        // Empty means follow the system language.
+        public string language = "";
+    }
+
+    [Serializable]
+    public sealed class ProgressConfig
+    {
+        public int startingHints;
+        public int hintCap;
+        // Styles open before any chapter is complete; style i beyond these opens with chapter i - stylesAtStart.
+        public int stylesAtStart;
+    }
+
+    public static class SaveRules
+    {
+        public const int CurrentVersion = 1;
+
+        public static SaveData NewGame(ProgressConfig config, int levelCount)
+        {
+            if (config == null) throw new ArgumentNullException(nameof(config));
+            return new SaveData { version = CurrentVersion, cleared = new bool[levelCount], hints = Math.Max(0, Math.Min(config.hintCap, config.startingHints)) };
+        }
+
+        // Any save, old, partial, corrupt-but-parsed or null, comes out playable; a null becomes a new game.
+        public static SaveData Normalise(SaveData loaded, ProgressConfig config, int levelCount)
+        {
+            if (config == null) throw new ArgumentNullException(nameof(config));
+            if (loaded == null) return NewGame(config, levelCount);
+            var cleared = new bool[levelCount];
+            if (loaded.cleared != null) Array.Copy(loaded.cleared, cleared, Math.Min(levelCount, loaded.cleared.Length));
+            // Clears must be a prefix; a gap (edited file, reordered levels) is filled rather than losing later clears.
+            int last = Array.LastIndexOf(cleared, true);
+            for (int i = 0; i < last; i++) cleared[i] = true;
+
+            return new SaveData
+            {
+                version = CurrentVersion,
+                cleared = cleared,
+                hints = Math.Max(0, Math.Min(config.hintCap, loaded.hints)),
+                chosenStyle = loaded.chosenStyle ?? "",
+                sound = loaded.sound,
+                music = loaded.music,
+                haptics = loaded.haptics,
+                language = loaded.language ?? "",
+            };
+        }
+    }
+
+    public readonly struct LevelRef
+    {
+        public readonly int Chapter;
+        public readonly int Level;
+
+        public LevelRef(int chapter, int level)
+        {
+            Chapter = chapter;
+            Level = level;
+        }
+    }
+
+    public sealed class Progress
+    {
+        readonly ProgressConfig config;
+        readonly int[] chapterStart;
+        readonly int[] chapterSize;
+
+        public SaveData Data { get; }
+        public int LevelCount { get; }
+        public int ChapterCount => chapterSize.Length;
+
+        public Progress(SaveData data, ProgressConfig config, IReadOnlyList<int> chapterSizes)
+        {
+            if (config == null) throw new ArgumentNullException(nameof(config));
+            if (chapterSizes == null) throw new ArgumentNullException(nameof(chapterSizes));
+            this.config = config;
+            chapterStart = new int[chapterSizes.Count];
+            chapterSize = new int[chapterSizes.Count];
+            int total = 0;
+            for (int c = 0; c < chapterSizes.Count; c++)
+            {
+                if (chapterSizes[c] <= 0) throw new ArgumentException("Chapter " + (c + 1) + " has no levels.");
+                chapterStart[c] = total;
+                chapterSize[c] = chapterSizes[c];
+                total += chapterSizes[c];
+            }
+            LevelCount = total;
+            Data = SaveRules.Normalise(data, config, total);
+        }
+
+        // First uncleared level, or the last level once everything is cleared, so Play always has a target.
+        public int NextLevel
+        {
+            get
+            {
+                for (int i = 0; i < LevelCount; i++) if (!Data.cleared[i]) return i;
+                return LevelCount - 1;
+            }
+        }
+
+        public bool IsCleared(int index)
+        {
+            return Data.cleared[Check(index)];
+        }
+
+        // Levels open in order; any cleared level can be replayed.
+        public bool IsUnlocked(int index)
+        {
+            Check(index);
+            return index == 0 || Data.cleared[index - 1];
+        }
+
+        public LevelRef Locate(int index)
+        {
+            Check(index);
+            int c = ChapterCount - 1;
+            while (chapterStart[c] > index) c--;
+            return new LevelRef(c, index - chapterStart[c]);
+        }
+
+        public int IndexOf(int chapter, int level)
+        {
+            if (chapter < 0 || chapter >= ChapterCount || level < 0 || level >= chapterSize[chapter])
+                throw new ArgumentOutOfRangeException(nameof(level), "No level " + (level + 1) + " in chapter " + (chapter + 1) + ".");
+            return chapterStart[chapter] + level;
+        }
+
+        public bool IsChapterComplete(int chapter)
+        {
+            if (chapter < 0 || chapter >= ChapterCount) throw new ArgumentOutOfRangeException(nameof(chapter));
+            for (int i = 0; i < chapterSize[chapter]; i++)
+                if (!Data.cleared[chapterStart[chapter] + i]) return false;
+            return true;
+        }
+
+        public bool IsStyleUnlocked(int styleIndex)
+        {
+            if (styleIndex < 0) return false;
+            if (styleIndex < config.stylesAtStart) return true;
+            int chapter = styleIndex - config.stylesAtStart;
+            return chapter < ChapterCount && IsChapterComplete(chapter);
+        }
+
+        // Returns true when this clear earned a hint: first flawless clear only, so replaying easy levels cannot farm hints.
+        public bool RecordClear(int index, bool flawless)
+        {
+            Check(index);
+            if (!IsUnlocked(index)) throw new InvalidOperationException("Level " + (index + 1) + " is still locked.");
+            bool first = !Data.cleared[index];
+            Data.cleared[index] = true;
+            if (!first || !flawless || Data.hints >= config.hintCap) return false;
+            Data.hints++;
+            return true;
+        }
+
+        public bool TrySpendHint()
+        {
+            if (Data.hints <= 0) return false;
+            Data.hints--;
+            return true;
+        }
+
+        int Check(int index)
+        {
+            if (index < 0 || index >= LevelCount) throw new ArgumentOutOfRangeException(nameof(index), "No level " + index + ".");
+            return index;
+        }
+    }
+}

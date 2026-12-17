@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+
+namespace Curlaway.Core
+{
+    // The drawn centreline of a line: straight through cells, quarter arcs of radius half a cell at every turn,
+    // ending on the head cell's edge where the arrow tip sits. Logic never uses this; only views and taps do.
+    public static class LineShape
+    {
+        public const float ArcRadius = 0.5f;
+
+        public static Polyline Build(Line line, int arcSegments)
+        {
+            if (line == null) throw new ArgumentNullException(nameof(line));
+            if (arcSegments < 1) throw new ArgumentException("arcSegments must be at least 1.");
+
+            var points = new List<Vec2> { Vec2.CenterOf(line.Cells[0]) };
+            for (int i = 0; i < line.Length; i++)
+            {
+                Vec2 center = Vec2.CenterOf(line.Cells[i]);
+                Direction exit = i + 1 < line.Length ? line.Cells[i].DirectionTo(line.Cells[i + 1]).Value : line.HeadDirection;
+                bool isHead = i == line.Length - 1;
+
+                if (i == 0)
+                {
+                    if (isHead) points.Add(center + Vec2.Of(exit) * ArcRadius);
+                    continue;
+                }
+
+                Direction entry = line.Cells[i - 1].DirectionTo(line.Cells[i]).Value;
+                if (entry == exit)
+                {
+                    points.Add(center);
+                    if (isHead) points.Add(center + Vec2.Of(exit) * ArcRadius);
+                }
+                else
+                {
+                    AddArc(points, center, entry, exit, arcSegments);
+                }
+            }
+            return new Polyline(points);
+        }
+
+        // Quarter circle around the cell corner shared by the entry and exit edges.
+        static void AddArc(List<Vec2> points, Vec2 center, Direction entry, Direction exit, int segments)
+        {
+            Vec2 e = Vec2.Of(entry), x = Vec2.Of(exit);
+            Vec2 pivot = center - e * ArcRadius + x * ArcRadius;
+            Vec2 from = x * -ArcRadius;
+            float start = (float)Math.Atan2(from.Y, from.X);
+            // Turning left sweeps counter-clockwise around the pivot.
+            float cross = -x.X * e.Y + x.Y * e.X;
+            float sweep = (float)(Math.PI / 2) * (cross > 0 ? 1 : -1);
+            for (int k = 0; k <= segments; k++)
+            {
+                float a = start + sweep * k / segments;
+                points.Add(pivot + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * ArcRadius);
+            }
+        }
+    }
+
+    // A line leaving the board: the body follows its own curve, then runs straight off past the edge.
+    public sealed class SlideOut
+    {
+        readonly Polyline track;
+
+        public float BodyLength { get; }
+        // Distance travelled when the tail has cleared the board edge by the margin.
+        public float Travel { get; }
+
+        public SlideOut(Line line, int boardWidth, int boardHeight, int arcSegments, float margin)
+        {
+            Polyline body = LineShape.Build(line, arcSegments);
+            BodyLength = body.Length;
+            Vec2 tip = body.Points[body.Points.Count - 1];
+            Vec2 dir = Vec2.Of(line.HeadDirection);
+            float toEdge = DistanceToEdge(tip, dir, boardWidth, boardHeight);
+            Travel = toEdge + BodyLength + margin;
+
+            var points = new List<Vec2>(body.Points);
+            points.Add(tip + dir * (Travel + 0.001f));
+            track = new Polyline(points);
+        }
+
+        // The visible centreline after travelling s along the track, tail first.
+        public List<Vec2> Frame(float s)
+        {
+            s = Math.Max(0, Math.Min(s, Travel));
+            return track.Slice(s, s + BodyLength);
+        }
+
+        // Largest point count Frame can return, so one buffer serves every frame.
+        public int MaxFramePoints => track.Points.Count + 2;
+
+        // Same points as Frame without allocating; returns the count and throws when the buffer is too small.
+        public int Frame(float s, Vec2[] buffer)
+        {
+            s = Math.Max(0, Math.Min(s, Travel));
+            return track.Slice(s, s + BodyLength, buffer);
+        }
+
+        static float DistanceToEdge(Vec2 p, Vec2 dir, int w, int h)
+        {
+            if (dir.X > 0) return w - p.X;
+            if (dir.X < 0) return p.X;
+            if (dir.Y > 0) return h - p.Y;
+            return p.Y;
+        }
+    }
+
+    public static class HitTest
+    {
+        const float Epsilon = 1e-4f;
+
+        // The line under a touch: nearest cell within radius, ties broken by the closest centreline.
+        // Board.Empty for a miss or a tie that cannot be broken, so an unclear tap never costs a life.
+        public static int Pick(Board board, Vec2 touch, float radius, int arcSegments)
+        {
+            if (board == null) throw new ArgumentNullException(nameof(board));
+            var nearest = new List<int>();
+            float best = float.MaxValue;
+            foreach (Line line in board.Lines)
+            {
+                float d = float.MaxValue;
+                foreach (GridPos cell in line.Cells) d = Math.Min(d, CellDistance(touch, cell));
+                if (d > radius) continue;
+                // Inside a cell is exact: the epsilon must not let a neighbour within a hair of the border compete.
+                if (d == 0 && best > 0)
+                {
+                    best = 0;
+                    nearest.Clear();
+                    nearest.Add(line.Id);
+                }
+                else if (best == 0)
+                {
+                    if (d == 0) nearest.Add(line.Id);
+                }
+                else if (d < best - Epsilon)
+                {
+                    best = d;
+                    nearest.Clear();
+                    nearest.Add(line.Id);
+                }
+                else if (d <= best + Epsilon)
+                {
+                    nearest.Add(line.Id);
+                }
+            }
+
+            if (nearest.Count == 0) return Board.Empty;
+            if (nearest.Count == 1) return nearest[0];
+
+            int pick = Board.Empty;
+            float closest = float.MaxValue;
+            bool tied = false;
+            foreach (int id in nearest)
+            {
+                float d = LineShape.Build(board.GetLine(id), arcSegments).DistanceTo(touch);
+                if (d < closest - Epsilon)
+                {
+                    closest = d;
+                    pick = id;
+                    tied = false;
+                }
+                else if (d <= closest + Epsilon)
+                {
+                    tied = true;
+                }
+            }
+            return tied ? Board.Empty : pick;
+        }
+
+        static float CellDistance(Vec2 p, GridPos cell)
+        {
+            float dx = Math.Max(Math.Max(cell.X - p.X, 0), p.X - (cell.X + 1));
+            float dy = Math.Max(Math.Max(cell.Y - p.Y, 0), p.Y - (cell.Y + 1));
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+    }
+}

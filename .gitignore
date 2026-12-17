@@ -116,3 +116,5 @@ keystore.properties
 *-signing.env
 /.vscode/
 /.claude/
+/.artifacts/
+/.idea/

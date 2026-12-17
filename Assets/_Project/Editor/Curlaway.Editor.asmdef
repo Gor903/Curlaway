@@ -1,0 +1,24 @@
+{
+    "name": "Curlaway.Editor",
+    "rootNamespace": "Curlaway.Editor",
+    "references": [
+        "Curlaway.Core",
+        "Curlaway.Gameplay",
+        "Curlaway.Save",
+        "Curlaway.UI",
+        "Curlaway.App",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
