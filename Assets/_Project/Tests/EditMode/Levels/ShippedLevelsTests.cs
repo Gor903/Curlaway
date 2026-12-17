@@ -57,7 +57,9 @@ namespace Curlaway.Tests.Levels
         public void FileMatchesTheConfig()
         {
             LevelSet rebuilt = Catalog.Build(config.chapters, config.weights);
-            Assert.AreEqual(LevelTool.ToJson(rebuilt), LevelTool.ToJson(shipped));
+            // Raw text, because JsonUtility reads doubles back at ~15 digits and a parsed round-trip never matches.
+            string file = AssetDatabase.LoadAssetAtPath<TextAsset>(LevelTool.LevelsPath).text;
+            Assert.AreEqual(LevelTool.ToJson(rebuilt), file);
         }
     }
 }
