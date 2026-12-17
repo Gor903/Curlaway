@@ -20,11 +20,11 @@ MonoBehaviour:
     stylesAtStart: 2
   hitRadius: 0.6
   arcSegments: 8
-  lineWidth: 0.3
   lineWidthMin: 0.2
   lineWidthMax: 0.4
   arrowSize: 0.55
   arrowLength: 0.45
+  arrowOutlineWidth: 0.06
   capVertices: 4
   hintWidthScale: 1.6
   hintSeconds: 1.5
@@ -38,6 +38,9 @@ MonoBehaviour:
   shakeAmplitude: 0.08
   shakeCycles: 3
   flashSeconds: 0.4
+  flashCycles: 2
+  flashMinAlpha: 0.3
+  flashWidthScale: 1.3
   zoomMax: 3
   scrollZoomStep: 1.1
   cameraMargin: 0.5
@@ -45,9 +48,4 @@ MonoBehaviour:
   tapSlopFraction: 0.02
   maxTapSeconds: 0.5
   doubleTapSeconds: 0.3
-  background: {r: 0.96862745, g: 0.96862745, b: 0.9607843, a: 1}
-  accents:
-  - {r: 0.078431375, g: 0.078431375, b: 0.078431375, a: 1}
-  arrow: {r: 0.078431375, g: 0.078431375, b: 0.078431375, a: 1}
-  flash: {r: 0.96862745, g: 0.96862745, b: 0.9607843, a: 1}
-  uiText: {r: 0.078431375, g: 0.078431375, b: 0.078431375, a: 1}
+  styleSampleLevel: 3

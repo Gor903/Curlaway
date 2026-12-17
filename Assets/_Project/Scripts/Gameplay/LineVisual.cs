@@ -1,21 +1,37 @@
 using Curlaway.Core;
+using Curlaway.Themes;
 using UnityEngine;
 
 namespace Curlaway.Gameplay
 {
-    // One line on screen: a body strip plus a two-point triangle for the arrowhead; pooled and re-bound per level.
+    // One line on screen: a body strip, an arrowhead triangle and the outline triangle behind it; pooled and re-bound per level.
     public sealed class LineVisual
     {
+        const int BodyOrder = 0;
+        const int OutlineOrder = 1;
+        const int HeadOrder = 2;
+        // Below this the head has no direction, so the outline collapses onto the tip.
+        const float MinHeadLength = 1e-5f;
+
         readonly GameObject root;
         readonly LineRenderer body;
+        readonly LineRenderer outline;
         readonly LineRenderer head;
         readonly GameplayConfig config;
         Vec2[] buffer = new Vec2[0];
         Color bodyColor;
+        Color headColor;
+        Color outlineColor;
+        float width;
+        float alpha = 1f;
+        float widthScale = 1f;
+        float outlineWidth;
+        bool pressed;
         float arrowLength;
 
         public Line Line { get; private set; }
         public SlideOut Slide { get; private set; }
+        public AnimationCurve Easing { get; private set; }
         public Vec2[] Buffer => buffer;
 
         public LineVisual(Transform parent, Material material, GameplayConfig config)
@@ -24,37 +40,54 @@ namespace Curlaway.Gameplay
             root = new GameObject("Line");
             root.transform.SetParent(parent, false);
             body = root.AddComponent<LineRenderer>();
-            var headObject = new GameObject("Head");
-            headObject.transform.SetParent(root.transform, false);
-            head = headObject.AddComponent<LineRenderer>();
-            Setup(body, material);
-            Setup(head, material);
+            outline = AddChild("HeadOutline");
+            head = AddChild("Head");
+            Setup(body, material, BodyOrder);
+            Setup(outline, material, OutlineOrder);
+            Setup(head, material, HeadOrder);
+            outline.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
             head.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+            outline.positionCount = 2;
             head.positionCount = 2;
             root.SetActive(false);
         }
 
-        static void Setup(LineRenderer renderer, Material material)
+        LineRenderer AddChild(string name)
+        {
+            var child = new GameObject(name);
+            child.transform.SetParent(root.transform, false);
+            return child.AddComponent<LineRenderer>();
+        }
+
+        static void Setup(LineRenderer renderer, Material material, int order)
         {
             renderer.sharedMaterial = material;
             renderer.useWorldSpace = true;
+            renderer.sortingOrder = order;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
         }
 
         // The only place the point buffer grows, so frames after this allocate nothing.
-        public void Bind(Line line, int boardWidth, int boardHeight)
+        public void Bind(Line line, int boardWidth, int boardHeight, StyleAsset style)
         {
             Line = line;
-            Slide = new SlideOut(line, boardWidth, boardHeight, config.arcSegments, config.slideMargin);
+            Slide = new SlideOut(line, boardWidth, boardHeight, Mathf.Max(1, style.arcSegments), config.slideMargin);
             if (buffer.Length < Slide.MaxFramePoints) buffer = new Vec2[Slide.MaxFramePoints];
-            bodyColor = config.accents.Length > 0 ? config.accents[line.Id % config.accents.Length] : config.arrow;
+            bodyColor = style.Accent(line.Id);
+            headColor = style.Foreground;
+            outlineColor = style.Outline;
+            width = config.ClampLineWidth(style.lineWidth);
+            Easing = style.slideEasing;
             arrowLength = Mathf.Min(config.arrowLength, Slide.BodyLength);
 
-            body.numCapVertices = config.capVertices;
-            body.numCornerVertices = config.capVertices;
+            int vertices = style.cap == LineCap.Round ? config.capVertices : 0;
+            body.numCapVertices = vertices;
+            body.numCornerVertices = vertices;
+            pressed = false;
+            alpha = 1f;
             SetWidthScale(1f);
-            Tint(0f, 1f);
+            ApplyColors();
             ShowResting(Vector2.zero);
             root.SetActive(true);
         }
@@ -64,6 +97,7 @@ namespace Curlaway.Gameplay
             root.SetActive(false);
             Line = null;
             Slide = null;
+            pressed = false;
         }
 
         public void ShowResting(Vector2 offset)
@@ -78,21 +112,37 @@ namespace Curlaway.Gameplay
 
         public void SetWidthScale(float scale)
         {
-            body.widthMultiplier = config.LineWidth * scale;
+            body.widthMultiplier = width * scale;
             head.widthMultiplier = config.arrowSize * scale;
+            outline.widthMultiplier = outlineWidth * scale;
+            widthScale = scale;
         }
 
-        // Colours blend toward the flash colour by flash (0..1) and fade by alpha.
-        public void Tint(float flash, float alpha)
+        // The body takes the foreground colour while a finger is on the line.
+        public void SetPressed(bool value)
         {
-            Color b = Color.Lerp(bodyColor, config.flash, flash);
-            Color a = Color.Lerp(config.arrow, config.flash, flash);
-            b.a = alpha;
-            a.a = alpha;
-            body.startColor = b;
-            body.endColor = b;
-            head.startColor = a;
-            head.endColor = a;
+            pressed = value;
+            ApplyColors();
+        }
+
+        public void Tint(float value)
+        {
+            alpha = value;
+            ApplyColors();
+        }
+
+        void ApplyColors()
+        {
+            Apply(body, pressed ? headColor : bodyColor);
+            Apply(outline, outlineColor);
+            Apply(head, headColor);
+        }
+
+        void Apply(LineRenderer renderer, Color color)
+        {
+            color.a = alpha;
+            renderer.startColor = color;
+            renderer.endColor = color;
         }
 
         // The last arrowLength of the path is the triangle, the rest is the strip.
@@ -121,8 +171,30 @@ namespace Curlaway.Gameplay
                 body.SetPosition(k, new Vector3(p.X + offset.x, p.Y + offset.y, 0f));
             }
             Vec2 tip = buffer[n - 1];
-            head.SetPosition(0, new Vector3(split.X + offset.x, split.Y + offset.y, 0f));
-            head.SetPosition(1, new Vector3(tip.X + offset.x, tip.Y + offset.y, 0f));
+            var splitAt = new Vector3(split.X + offset.x, split.Y + offset.y, 0f);
+            var tipAt = new Vector3(tip.X + offset.x, tip.Y + offset.y, 0f);
+            head.SetPosition(0, splitAt);
+            head.SetPosition(1, tipAt);
+            ShowOutline(splitAt, tipAt);
+        }
+
+        // The outline triangle starts a little behind the head's base and ends a little past its tip, so it frames the head all round.
+        void ShowOutline(Vector3 split, Vector3 tip)
+        {
+            float length = Vector3.Distance(split, tip);
+            if (length < MinHeadLength)
+            {
+                outline.SetPosition(0, tip);
+                outline.SetPosition(1, tip);
+                return;
+            }
+            Vector3 dir = (tip - split) / length;
+            float t = config.arrowOutlineWidth;
+            float half = config.arrowSize * 0.5f;
+            outlineWidth = 2f * ViewMath.OutlineBaseHalfWidth(length, half, t);
+            outline.widthMultiplier = outlineWidth * widthScale;
+            outline.SetPosition(0, split - dir * t);
+            outline.SetPosition(1, tip + dir * ViewMath.OutlineApex(length, config.arrowSize * 0.5f, t));
         }
     }
 }
