@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Curlaway.App;
+using Curlaway.Audio;
 using Curlaway.Core;
 using Curlaway.Editor.Styles;
 using Curlaway.Gameplay;
@@ -22,6 +23,7 @@ namespace Curlaway.Editor
     {
         const string ScenePath = "Assets/_Project/Scenes/Game.unity";
         const string ConfigPath = "Assets/_Project/Config/Gameplay.asset";
+        const string AudioConfigPath = "Assets/_Project/Config/Audio.asset";
         const string MaterialPath = "Assets/_Project/Art/Materials/Line.mat";
         const string LevelsPath = "Assets/_Project/Levels/levels.json";
         const string LineShader = "Universal Render Pipeline/2D/Sprite-Unlit-Default";
@@ -57,6 +59,7 @@ namespace Curlaway.Editor
             StyleCatalog catalog = StyleBuilder.Build();
             StyleAsset style = catalog.styles[0];
             GameplayConfig config = LoadOrCreateConfig();
+            AudioConfig audioConfig = LoadOrCreateAudioConfig();
             Material material = LoadOrCreateMaterial();
             var levels = AssetDatabase.LoadAssetAtPath<TextAsset>(LevelsPath);
             if (levels == null) throw new InvalidOperationException("Missing " + LevelsPath + "; generate the levels first.");
@@ -99,6 +102,10 @@ namespace Curlaway.Editor
             Set(router, "gameWorld", game);
             var appController = app.AddComponent<AppController>();
             Set(appController, "config", config);
+            Set(appController, "audioConfig", audioConfig);
+            var soundOutput = app.AddComponent<AudioSourcePool>();
+            Set(soundOutput, "config", audioConfig);
+            Set(appController, "soundOutput", soundOutput);
             Set(appController, "levels", levels);
             Set(appController, "game", controller);
             Set(appController, "router", router);
@@ -148,6 +155,17 @@ namespace Curlaway.Editor
             config.ApplyDefaults();
             EnsureFolder(ConfigPath);
             AssetDatabase.CreateAsset(config, ConfigPath);
+            return config;
+        }
+
+        static AudioConfig LoadOrCreateAudioConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<AudioConfig>(AudioConfigPath);
+            if (config != null) return config;
+            config = ScriptableObject.CreateInstance<AudioConfig>();
+            config.ApplyDefaults();
+            EnsureFolder(AudioConfigPath);
+            AssetDatabase.CreateAsset(config, AudioConfigPath);
             return config;
         }
 

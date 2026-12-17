@@ -1,0 +1,16 @@
+{
+    "name": "Curlaway.Audio",
+    "rootNamespace": "Curlaway.Audio",
+    "references": [
+        "Curlaway.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
