@@ -5,14 +5,20 @@ namespace Curlaway.Core
 {
     // The drawn centreline of a line: straight through cells, quarter arcs of radius half a cell at every turn,
     // ending on the head cell's edge where the arrow tip sits. Logic never uses this; only views and taps do.
+    // headStraight keeps the last stretch before the tip straight, so an arrowhead drawn over it points the way the line leaves:
+    // a turn inside the head cell then uses a tighter arc of radius ArcRadius - headStraight.
     public static class LineShape
     {
         public const float ArcRadius = 0.5f;
+        // A turn needs some radius left, so the straight stretch stays inside the cell.
+        public const float MaxHeadStraight = 0.45f;
 
-        public static Polyline Build(Line line, int arcSegments)
+        public static Polyline Build(Line line, int arcSegments, float headStraight = 0f)
         {
             if (line == null) throw new ArgumentNullException(nameof(line));
             if (arcSegments < 1) throw new ArgumentException("arcSegments must be at least 1.");
+            if (headStraight < 0f || headStraight > MaxHeadStraight)
+                throw new ArgumentException("headStraight must be between 0 and " + MaxHeadStraight + ".");
 
             var points = new List<Vec2> { Vec2.CenterOf(line.Cells[0]) };
             for (int i = 0; i < line.Length; i++)
@@ -33,20 +39,27 @@ namespace Curlaway.Core
                     points.Add(center);
                     if (isHead) points.Add(center + Vec2.Of(exit) * ArcRadius);
                 }
+                else if (isHead && headStraight > 0f)
+                {
+                    float radius = ArcRadius - headStraight;
+                    points.Add(center - Vec2.Of(entry) * radius);
+                    AddArc(points, center, entry, exit, arcSegments, radius);
+                    points.Add(center + Vec2.Of(exit) * ArcRadius);
+                }
                 else
                 {
-                    AddArc(points, center, entry, exit, arcSegments);
+                    AddArc(points, center, entry, exit, arcSegments, ArcRadius);
                 }
             }
             return new Polyline(points);
         }
 
-        // Quarter circle around the cell corner shared by the entry and exit edges.
-        static void AddArc(List<Vec2> points, Vec2 center, Direction entry, Direction exit, int segments)
+        // Quarter circle tangent to the cell's entry and exit axes; at ArcRadius it pivots on the corner shared by the two edges.
+        static void AddArc(List<Vec2> points, Vec2 center, Direction entry, Direction exit, int segments, float radius)
         {
             Vec2 e = Vec2.Of(entry), x = Vec2.Of(exit);
-            Vec2 pivot = center - e * ArcRadius + x * ArcRadius;
-            Vec2 from = x * -ArcRadius;
+            Vec2 pivot = center - e * radius + x * radius;
+            Vec2 from = x * -radius;
             float start = (float)Math.Atan2(from.Y, from.X);
             // Turning left sweeps counter-clockwise around the pivot.
             float cross = -x.X * e.Y + x.Y * e.X;
@@ -54,8 +67,24 @@ namespace Curlaway.Core
             for (int k = 0; k <= segments; k++)
             {
                 float a = start + sweep * k / segments;
-                points.Add(pivot + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * ArcRadius);
+                points.Add(pivot + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * radius);
             }
+        }
+    }
+
+    // The open arrowhead drawn over a line's tip: two arms from the tip back along the head direction, spread to each side.
+    public static class Chevron
+    {
+        // Writes wing, tip, wing into points[0..2], so a stroke through them draws the chevron.
+        public static void Build(Vec2 tip, Direction head, float length, float halfSpan, Vec2[] points)
+        {
+            if (points == null || points.Length < 3) throw new ArgumentException("points needs room for 3.");
+            Vec2 dir = Vec2.Of(head);
+            Vec2 side = new Vec2(-dir.Y, dir.X);
+            Vec2 back = tip - dir * length;
+            points[0] = back + side * halfSpan;
+            points[1] = tip;
+            points[2] = back - side * halfSpan;
         }
     }
 
@@ -68,9 +97,9 @@ namespace Curlaway.Core
         // Distance travelled when the tail has cleared the board edge by the margin.
         public float Travel { get; }
 
-        public SlideOut(Line line, int boardWidth, int boardHeight, int arcSegments, float margin)
+        public SlideOut(Line line, int boardWidth, int boardHeight, int arcSegments, float margin, float headStraight = 0f)
         {
-            Polyline body = LineShape.Build(line, arcSegments);
+            Polyline body = LineShape.Build(line, arcSegments, headStraight);
             BodyLength = body.Length;
             Vec2 tip = body.Points[body.Points.Count - 1];
             Vec2 dir = Vec2.Of(line.HeadDirection);

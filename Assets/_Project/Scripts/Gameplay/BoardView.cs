@@ -22,6 +22,7 @@ namespace Curlaway.Gameplay
             public AnimKind Kind;
             public LineVisual Visual;
             public float Time;
+            public bool Last;
         }
 
         const int AnimCapacity = 32;
@@ -95,7 +96,7 @@ namespace Curlaway.Gameplay
         }
 
         // The line leaves along its own curve, accelerating and fading past the board edge.
-        public void Remove(int id)
+        public void Remove(int id, bool last)
         {
             LineVisual visual;
             if (!visuals.TryGetValue(id, out visual)) return;
@@ -104,7 +105,7 @@ namespace Curlaway.Gameplay
             visual.SetPressed(false);
             CancelAnims(visual);
             visual.SetWidthScale(1f);
-            Begin(AnimKind.Slide, visual);
+            Begin(AnimKind.Slide, visual, last);
         }
 
         // The tapped line pushes toward its blocker and shakes back; the blocker flashes.
@@ -129,17 +130,18 @@ namespace Curlaway.Gameplay
             return false;
         }
 
-        void Begin(AnimKind kind, LineVisual visual)
+        void Begin(AnimKind kind, LineVisual visual, bool last = false)
         {
             for (int i = 0; i < anims.Count; i++)
             {
                 if (anims[i].Kind != kind || anims[i].Visual != visual) continue;
                 Anim again = anims[i];
                 again.Time = 0f;
+                again.Last = last;
                 anims[i] = again;
                 return;
             }
-            anims.Add(new Anim { Kind = kind, Visual = visual });
+            anims.Add(new Anim { Kind = kind, Visual = visual, Last = last });
         }
 
         void CancelAnims(LineVisual visual)
@@ -184,7 +186,7 @@ namespace Curlaway.Gameplay
             {
                 case AnimKind.Slide:
                 {
-                    float duration = LineMotion.SlideDuration(v.Slide.Travel, config.slideSpeed, config.slideAcceleration);
+                    float duration = LineMotion.SlideDurationFor(v.Slide.Travel, config, anim.Last);
                     float s = LineMotion.EasedSlide(anim.Time, duration, v.Slide.Travel, v.Easing);
                     if (s >= v.Slide.Travel) return false;
                     v.ShowSliding(s, Vector2.zero);
@@ -195,7 +197,8 @@ namespace Curlaway.Gameplay
                 {
                     if (anim.Time >= LineMotion.NudgeDuration(config)) return false;
                     float offset = LineMotion.NudgeOffset(anim.Time, config);
-                    v.ShowResting(new Vector2(v.Line.HeadDirection.Dx(), v.Line.HeadDirection.Dy()) * offset);
+                    // Along the line's own track, so the body bends round its curves like a slide that stops short.
+                    v.ShowSliding(Mathf.Max(0f, offset), Vector2.zero);
                     return true;
                 }
                 case AnimKind.Flash:

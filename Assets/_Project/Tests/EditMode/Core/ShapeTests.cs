@@ -56,6 +56,62 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void HeadStraightLeavesTheLastStretchPointingTheRealWay()
+        {
+            // down into (0,1)... right into (1,1), arrow Down: the turn sits in the head cell
+            Polyline p = LineShape.Build(L(0, Direction.Down, 0, 1, 1, 1), 16, 0.3f);
+            Near(new Vec2(1.5f, 1f), p.Points[p.Points.Count - 1]);
+            Vec2 back = p.PointAt(p.Length - 0.3f);
+            Near(new Vec2(1.5f, 1.3f), back);
+            // every point of the last 0.3 lies on the head's own axis
+            foreach (Vec2 point in p.Slice(p.Length - 0.3f, p.Length))
+                Assert.AreEqual(1.5f, point.X, Tol);
+            // straight 0.3 in, tighter quarter arc of radius 0.2, straight 0.3 out
+            Assert.AreEqual(0.5f + 0.3f + (float)(Math.PI * 0.2 / 2) + 0.3f, p.Length, 2e-3f);
+        }
+
+        [Test]
+        public void HeadStraightLeavesOtherCornersAlone()
+        {
+            Polyline plain = LineShape.Build(L(0, Direction.Up, 0, 0, 1, 0, 1, 1), 16);
+            Polyline straight = LineShape.Build(L(0, Direction.Up, 0, 0, 1, 0, 1, 1), 16, 0.3f);
+            Assert.AreEqual(plain.Points.Count, straight.Points.Count);
+            for (int i = 0; i < plain.Points.Count; i++) Near(plain.Points[i], straight.Points[i]);
+        }
+
+        [Test]
+        public void HeadStraightIsCappedInsideTheCell()
+        {
+            Assert.Throws<ArgumentException>(() => LineShape.Build(L(0, Direction.Down, 0, 1, 1, 1), 8, 0.5f));
+            Assert.Throws<ArgumentException>(() => LineShape.Build(L(0, Direction.Down, 0, 1, 1, 1), 8, -0.1f));
+        }
+
+        [Test]
+        public void SlideOutStartsFromTheHeadStraightShape()
+        {
+            Line line = L(0, Direction.Down, 0, 1, 1, 1);
+            var slide = new SlideOut(line, 2, 2, 16, 0.5f, 0.3f);
+            Assert.AreEqual(LineShape.Build(line, 16, 0.3f).Length, slide.BodyLength, Tol);
+            var frame = slide.Frame(0f);
+            Near(new Vec2(1.5f, 1.3f), new Polyline(frame).PointAt(slide.BodyLength - 0.3f));
+        }
+
+        [Test]
+        public void ChevronArmsRunBackFromTheTipOnBothSides()
+        {
+            var pts = new Vec2[3];
+            Chevron.Build(new Vec2(3f, 0.5f), Direction.Right, 0.24f, 0.18f, pts);
+            Near(new Vec2(3f, 0.5f), pts[1]);
+            Near(new Vec2(2.76f, 0.68f), pts[0]);
+            Near(new Vec2(2.76f, 0.32f), pts[2]);
+            Chevron.Build(new Vec2(1f, 1f), Direction.Down, 0.2f, 0.1f, pts);
+            Assert.AreEqual(1.2f, pts[0].Y, Tol);
+            Assert.AreEqual(1.2f, pts[2].Y, Tol);
+            Assert.AreEqual(0.2f, Math.Abs(pts[0].X - pts[2].X), Tol);
+            Assert.Throws<ArgumentException>(() => Chevron.Build(Vec2.CenterOf(new GridPos(0, 0)), Direction.Up, 0.2f, 0.1f, new Vec2[2]));
+        }
+
+        [Test]
         public void SliceAndPointAtFollowTheLength()
         {
             var p = new Polyline(new[] { new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 2) });

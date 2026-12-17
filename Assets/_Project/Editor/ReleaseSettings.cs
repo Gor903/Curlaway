@@ -55,6 +55,19 @@ namespace Curlaway.Editor
         /// </summary>
         public const string ManifestPath = "Assets/Plugins/Android/AndroidManifest.xml";
 
+        /// <summary>The only permissions the manifest may declare.</summary>
+        public static readonly string[] Permissions =
+        {
+            "android.permission.VIBRATE",
+        };
+
+        /// <summary>Permissions Unity adds on its own that the manifest must strip.</summary>
+        public static readonly string[] RemovedPermissions =
+        {
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+        };
+
         /// <summary>
         /// The activity the manifest must declare. Paired with the GameActivity
         /// application entry; switching that player setting changes this too.
@@ -80,9 +93,9 @@ namespace Curlaway.Editor
         /// policy and the data-safety form, and users would see a permission the
         /// game never uses.
         ///
-        /// Adding an ad SDK flips three things together, and they must move
-        /// together or the build is dishonest: this constant, the
-        /// <c>tools:node="remove"</c> entry in the custom manifest, and the
+        /// Adding an ad SDK flips four things together, and they must move
+        /// together or the build is dishonest: this constant, <see cref="RemovedPermissions"/>,
+        /// the <c>tools:node="remove"</c> entry in the custom manifest, and the
         /// data-safety answers in the submission pack.
         /// </summary>
         public const bool RequiresInternet = false;

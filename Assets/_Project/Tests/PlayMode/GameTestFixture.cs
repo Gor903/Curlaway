@@ -43,6 +43,7 @@ namespace Curlaway.Tests.PlayMode
             Time.timeScale = savedTimeScale;
             if (tweakedConfig != null) tweakedConfig.maxTapSeconds = savedMaxTapSeconds;
             AppController.SavePathOverride = null;
+            AppController.HapticsDriverOverride = null;
             if (saveDir != null && Directory.Exists(saveDir)) Directory.Delete(saveDir, true);
             Strings.SelectLanguage(Strings.Lang_English);
             base.TearDown();

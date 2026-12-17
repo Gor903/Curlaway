@@ -7,8 +7,11 @@
         "Curlaway.Gameplay",
         "Curlaway.Save",
         "Curlaway.UI",
+        "Curlaway.Audio",
         "Curlaway.App",
         "Curlaway.Editor",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
