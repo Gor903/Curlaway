@@ -48,5 +48,35 @@ namespace Curlaway.Tests.Core
             Board board = B(2, 1, L(0, Direction.Right, 0, 0), L(1, Direction.Left, 1, 0));
             Assert.Throws<ArgumentException>(() => Difficulty.Measure(board));
         }
+    
+        [Test]
+        public void SingleLineHasNoDistanceAndOneFree()
+        {
+            DifficultyMetrics m = Difficulty.Measure(B(2, 1, L(0, Direction.Up, 0, 0)));
+            Assert.AreEqual(1.0, m.AverageFree, 1e-9);
+            Assert.AreEqual(0.0, m.AverageDistance, 1e-9);
+        }
+
+        [Test]
+        public void EmptyBoardCannotBeScored()
+        {
+            Assert.Throws<ArgumentException>(() => Difficulty.Measure(B(2, 2)));
+        }
+
+        // Pins the trace heuristic: changing it shifts every stored score, so it should be a deliberate change.
+        [Test]
+        public void MetricsArePinnedForAFixedBoard()
+        {
+            Board board = B(4, 1, L(0, Direction.Right, 0, 0), L(1, Direction.Up, 1, 0), L(2, Direction.Up, 2, 0), L(3, Direction.Up, 3, 0));
+            DifficultyMetrics m = Difficulty.Measure(board);
+            Assert.AreEqual(1.75, m.AverageFree, 1e-9);
+            Assert.AreEqual(5.0 / 3.0, m.AverageDistance, 1e-9);
+        }
+
+        [Test]
+        public void DefaultMetricsAreRejected()
+        {
+            Assert.Throws<ArgumentException>(() => Difficulty.Score(default(DifficultyMetrics), Weights));
+        }
     }
 }

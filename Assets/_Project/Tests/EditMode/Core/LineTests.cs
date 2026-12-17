@@ -52,5 +52,27 @@ namespace Curlaway.Tests.Core
             // right, then up, then the arrow turns right again
             Assert.AreEqual(2, L(0, Direction.Right, 0, 0, 1, 0, 1, 1).Corners);
         }
+    
+        [Test]
+        public void RejectsUndefinedDirection()
+        {
+            Assert.Throws<ArgumentException>(() => L(0, (Direction)7, 0, 0));
+        }
+
+        [Test]
+        public void CellsCannotBeMutatedThroughTheList()
+        {
+            Line line = L(0, Direction.Up, 0, 0);
+            Assert.IsFalse(line.Cells is GridPos[]);
+        }
+
+        [Test]
+        public void DirectionHelpers()
+        {
+            Assert.AreEqual(1, Direction.Up.Dy());
+            Assert.AreEqual(-1, Direction.Left.Dx());
+            Assert.AreEqual(Direction.Down, Direction.Up.Opposite());
+            Assert.AreEqual(Direction.Right, Direction.Left.Opposite());
+        }
     }
 }

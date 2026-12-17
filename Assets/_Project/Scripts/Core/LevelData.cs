@@ -11,9 +11,13 @@ namespace Curlaway.Core
         public int height;
         public LineData[] lines = new LineData[0];
 
+        // Line ids are array positions; a level stores no ids of its own.
         public Board ToBoard()
         {
+            if (width <= 0 || height <= 0)
+                throw new ArgumentException("Level size must be positive, got " + width + "x" + height + ".");
             if (lines == null) throw new ArgumentException("Level has no line array.");
+            long cellCount = (long)width * height;
             var built = new List<Line>(lines.Length);
             for (int i = 0; i < lines.Length; i++)
             {
@@ -23,7 +27,7 @@ namespace Curlaway.Core
                 for (int c = 0; c < cells.Length; c++)
                 {
                     int index = data.path[c];
-                    if (index < 0 || index >= width * height)
+                    if (index < 0 || index >= cellCount)
                         throw new ArgumentException("Line " + i + " cell index " + index + " is off the board.");
                     cells[c] = new GridPos(index % width, index / width);
                 }
@@ -32,8 +36,10 @@ namespace Curlaway.Core
             return new Board(width, height, built);
         }
 
+        // Ids are compacted to positions in ascending id order, which is how ToBoard numbers them back.
         public static LevelData FromBoard(Board board)
         {
+            if (board == null) throw new ArgumentNullException(nameof(board));
             var data = new LevelData { width = board.Width, height = board.Height };
             var list = new List<LineData>();
             foreach (Line line in board.Lines)

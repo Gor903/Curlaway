@@ -97,5 +97,60 @@ namespace Curlaway.Tests.Core
                     Assert.AreEqual(original.LineAt(new GridPos(x, y)), copy.LineAt(new GridPos(x, y)));
             Assert.AreEqual(Direction.Down, copy.GetLine(1).HeadDirection);
         }
+    
+        [Test]
+        public void HintIsLowestFreeIdAndEmptyOnceOver()
+        {
+            var level = LevelData.FromBoard(B(3, 1, L(0, Direction.Up, 0, 0), L(1, Direction.Up, 1, 0), L(2, Direction.Up, 2, 0)));
+            var session = new GameSession(level, Rules);
+            Assert.AreEqual(0, session.Hint());
+            session.Tap(0);
+            session.Tap(1);
+            session.Tap(2);
+            Assert.AreEqual(Board.Empty, session.Hint());
+        }
+
+        [Test]
+        public void RestartAfterLossClearsTheLostLifeFlag()
+        {
+            var session = new GameSession(Chain(), Rules);
+            session.Tap(0);
+            session.Tap(0);
+            session.Tap(0);
+            session.Restart();
+            Assert.IsFalse(session.LostLifeThisAttempt);
+        }
+
+        [Test]
+        public void RejectsBadRules()
+        {
+            Assert.Throws<System.ArgumentException>(() => new GameSession(Chain(), new RulesConfig { livesPerAttempt = 0 }));
+            Assert.Throws<System.ArgumentNullException>(() => new GameSession(null, Rules));
+        }
+
+        [Test]
+        public void LevelIndicesAreRowMajor()
+        {
+            var level = new LevelData { width = 3, height = 2, lines = new[] { new LineData { path = new[] { 4 }, head = Direction.Up } } };
+            Assert.AreEqual(0, level.ToBoard().LineAt(new GridPos(1, 1)));
+        }
+
+        [Test]
+        public void RoundTripCompactsIds()
+        {
+            Board original = B(3, 1, L(2, Direction.Up, 0, 0), L(5, Direction.Up, 1, 0), L(7, Direction.Up, 2, 0));
+            Board copy = LevelData.FromBoard(original).ToBoard();
+            Assert.AreEqual(1, copy.LineAt(new GridPos(1, 0)));
+        }
+
+        [Test]
+        public void BrokenLevelsAreRejected()
+        {
+            Assert.Throws<System.ArgumentException>(() => new LevelData { width = -3, height = 2 }.ToBoard());
+            var offBoard = new LevelData { width = 2, height = 2, lines = new[] { new LineData { path = new[] { 4 } } } };
+            Assert.Throws<System.ArgumentException>(() => offBoard.ToBoard());
+            var nullPath = new LevelData { width = 2, height = 2, lines = new[] { new LineData { path = null } } };
+            Assert.Throws<System.ArgumentException>(() => nullPath.ToBoard());
+        }
     }
 }

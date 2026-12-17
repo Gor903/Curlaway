@@ -88,5 +88,36 @@ namespace Curlaway.Tests.Core
             Assert.IsTrue(board.HasLine(0));
             Assert.AreEqual(0, board.LineAt(new GridPos(1, 0)));
         }
+    
+        [Test]
+        public void PerpendicularLineCrossingTheRayBlocks()
+        {
+            Board board = B(3, 3, L(0, Direction.Right, 0, 1), L(1, Direction.Up, 2, 0, 2, 1, 2, 2));
+            Assert.AreEqual(1, board.FindBlocker(0));
+        }
+
+        [Test]
+        public void UnknownIdsThrow()
+        {
+            Board board = B(2, 2);
+            Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => board.Remove(3));
+            Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => board.GetLine(3));
+        }
+
+        [Test]
+        public void OutsideCellsAreEmpty()
+        {
+            Board board = B(2, 3);
+            Assert.IsFalse(board.Contains(new GridPos(-1, 0)));
+            Assert.IsFalse(board.Contains(new GridPos(2, 0)));
+            Assert.IsFalse(board.Contains(new GridPos(0, 3)));
+            Assert.AreEqual(Board.Empty, board.LineAt(new GridPos(0, 3)));
+        }
+
+        [Test]
+        public void RejectsNonPositiveSize()
+        {
+            Assert.Throws<ArgumentException>(() => B(0, 2));
+        }
     }
 }
