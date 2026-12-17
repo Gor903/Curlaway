@@ -72,7 +72,7 @@ namespace Curlaway.Gameplay
         public void Bind(Line line, int boardWidth, int boardHeight, StyleAsset style)
         {
             Line = line;
-            Slide = new SlideOut(line, boardWidth, boardHeight, Mathf.Max(1, style.arcSegments), config.slideMargin);
+            Slide = new SlideOut(line, boardWidth, boardHeight, Mathf.Max(1, style.arcSegments), config.slideMargin, config.HeadStraight);
             if (buffer.Length < Slide.MaxFramePoints) buffer = new Vec2[Slide.MaxFramePoints];
             bodyColor = style.Accent(line.Id);
             headColor = style.Foreground;

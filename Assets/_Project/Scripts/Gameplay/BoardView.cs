@@ -197,7 +197,8 @@ namespace Curlaway.Gameplay
                 {
                     if (anim.Time >= LineMotion.NudgeDuration(config)) return false;
                     float offset = LineMotion.NudgeOffset(anim.Time, config);
-                    v.ShowResting(new Vector2(v.Line.HeadDirection.Dx(), v.Line.HeadDirection.Dy()) * offset);
+                    // Along the line's own track, so the body bends round its curves like a slide that stops short.
+                    v.ShowSliding(Mathf.Max(0f, offset), Vector2.zero);
                     return true;
                 }
                 case AnimKind.Flash:

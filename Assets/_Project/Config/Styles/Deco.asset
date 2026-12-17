@@ -23,7 +23,7 @@ MonoBehaviour:
     foregroundOutline: '#0C1412'
     uiText: '#F0E2B6'
   cap: 1
-  lineWidth: 0.26
+  lineWidth: 0.17
   arcSegments: 4
   slideEasing:
     serializedVersion: 2
