@@ -49,11 +49,12 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
-        public void ReplayingAClearedLevelIsAllowed()
+        public void ReplayingAClearedLevelIsAllowedButEarnsNoHint()
         {
             Progress p = Fresh();
             p.RecordClear(0, false);
-            Assert.IsTrue(p.RecordClear(0, true));
+            Assert.IsFalse(p.RecordClear(0, true));
+            Assert.AreEqual(3, p.Data.hints);
             Assert.AreEqual(1, p.NextLevel);
         }
 
@@ -108,7 +109,7 @@ namespace Curlaway.Tests.Core
         {
             var broken = new SaveData { version = 0, cleared = new[] { true, false, true, true, true, true, true, true }, hints = 99, chosenStyle = null, language = null };
             SaveData fixedSave = SaveRules.Normalise(broken, Config, 4);
-            CollectionAssert.AreEqual(new[] { true, false, false, false }, fixedSave.cleared);
+            CollectionAssert.AreEqual(new[] { true, true, true, true }, fixedSave.cleared);
             Assert.AreEqual(10, fixedSave.hints);
             Assert.AreEqual("", fixedSave.chosenStyle);
             Assert.AreEqual("", fixedSave.language);
