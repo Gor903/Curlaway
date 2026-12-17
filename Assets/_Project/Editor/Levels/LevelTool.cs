@@ -10,12 +10,19 @@ namespace Curlaway.Editor.Levels
     {
         public const string ConfigPath = "Assets/_Project/Config/LevelGeneration.asset";
         public const string LevelsPath = "Assets/_Project/Levels/levels.json";
+        public const string OnboardingPath = "Assets/_Project/Levels/onboarding.json";
+
+        [Serializable]
+        sealed class OnboardingFile
+        {
+            public Lesson[] lessons = new Lesson[0];
+            public LevelData[] levels = new LevelData[0];
+        }
 
         [MenuItem("Curlaway/Levels/Generate")]
         public static void Generate()
         {
-            LevelGenerationConfig config = LoadOrCreateConfig();
-            LevelSet set = Catalog.Build(config.chapters, config.weights);
+            LevelSet set = BuildFromConfig(LoadOrCreateConfig());
             Directory.CreateDirectory(Path.GetDirectoryName(LevelsPath));
             File.WriteAllText(LevelsPath, ToJson(set));
             AssetDatabase.ImportAsset(LevelsPath);
@@ -37,6 +44,18 @@ namespace Curlaway.Editor.Levels
                 Debug.LogError(e);
                 EditorApplication.Exit(1);
             }
+        }
+
+        // The hand-made onboarding levels open chapter 1; the rest comes from the config.
+        public static LevelSet BuildFromConfig(LevelGenerationConfig config)
+        {
+            var onboarding = JsonUtility.FromJson<OnboardingFile>(File.ReadAllText(OnboardingPath));
+            if (config.chapters.Length > 0)
+            {
+                config.chapters[0].fixedLevels = onboarding.levels;
+                config.chapters[0].fixedLessons = onboarding.lessons;
+            }
+            return Catalog.Build(config.chapters, config.weights);
         }
 
         public static LevelGenerationConfig LoadOrCreateConfig()

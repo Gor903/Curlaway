@@ -32,6 +32,8 @@ namespace Curlaway.Editor.Levels
                         turnChance = 0.25 + 0.03 * i, maxFailures = 400,
                     },
                     gate = new GateSettings { minDensity = density, minLineLength = minLength, maxWidth = 12, maxHeight = 18 },
+                    // Teaching levels are small on purpose; they must still be solvable, unique and fit.
+                    fixedGate = new GateSettings { minDensity = 0, minLineLength = 1, maxWidth = 12, maxHeight = 18 },
                     levelCount = 30,
                     firstSeed = (i + 1) * 100000L,
                     maxSeeds = 5000,

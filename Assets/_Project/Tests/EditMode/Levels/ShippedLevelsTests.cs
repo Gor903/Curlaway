@@ -38,10 +38,20 @@ namespace Curlaway.Tests.Levels
                 LevelData[] levels = shipped.chapters[c].levels;
                 for (int i = 0; i < levels.Length; i++)
                 {
-                    List<string> problems = LevelGate.Check(levels[i], config.chapters[c].gate);
+                    // Hand-made levels carry seed -1 and answer to the looser fixed gate.
+                    GateSettings gate = shipped.chapters[c].seeds[i] < 0 ? config.chapters[c].fixedGate : config.chapters[c].gate;
+                    List<string> problems = LevelGate.Check(levels[i], gate);
                     Assert.IsEmpty(problems, "chapter " + (c + 1) + " level " + (i + 1) + ": " + string.Join("; ", problems));
                 }
             }
+        }
+
+        [Test]
+        public void OnboardingOpensChapterOneInLessonOrder()
+        {
+            var expected = new[] { Lesson.TapFree, Lesson.BlockedCostsALife, Lesson.Chains, Lesson.Curves, Lesson.Hints };
+            for (int i = 0; i < expected.Length; i++) Assert.AreEqual(expected[i], shipped.chapters[0].lessons[i]);
+            Assert.AreEqual(Lesson.None, shipped.chapters[0].lessons[expected.Length]);
         }
 
         [Test]
@@ -56,7 +66,7 @@ namespace Curlaway.Tests.Levels
         [Test]
         public void FileMatchesTheConfig()
         {
-            LevelSet rebuilt = Catalog.Build(config.chapters, config.weights);
+            LevelSet rebuilt = LevelTool.BuildFromConfig(config);
             // Raw text, because JsonUtility reads doubles back at ~15 digits and a parsed round-trip never matches.
             string file = AssetDatabase.LoadAssetAtPath<TextAsset>(LevelTool.LevelsPath).text;
             Assert.AreEqual(LevelTool.ToJson(rebuilt), file);
