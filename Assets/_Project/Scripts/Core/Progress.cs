@@ -35,22 +35,19 @@ namespace Curlaway.Core
         public static SaveData NewGame(ProgressConfig config, int levelCount)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
-            return new SaveData { version = CurrentVersion, cleared = new bool[levelCount], hints = config.startingHints };
+            return new SaveData { version = CurrentVersion, cleared = new bool[levelCount], hints = Math.Max(0, Math.Min(config.hintCap, config.startingHints)) };
         }
 
         // Any save, old, partial, corrupt-but-parsed or null, comes out playable; a null becomes a new game.
         public static SaveData Normalise(SaveData loaded, ProgressConfig config, int levelCount)
         {
+            if (config == null) throw new ArgumentNullException(nameof(config));
             if (loaded == null) return NewGame(config, levelCount);
             var cleared = new bool[levelCount];
             if (loaded.cleared != null) Array.Copy(loaded.cleared, cleared, Math.Min(levelCount, loaded.cleared.Length));
-            // Clears must be a prefix: a gap means the file was edited or truncated, so keep only the prefix.
-            bool gap = false;
-            for (int i = 0; i < cleared.Length; i++)
-            {
-                if (!cleared[i]) gap = true;
-                else if (gap) cleared[i] = false;
-            }
+            // Clears must be a prefix; a gap (edited file, reordered levels) is filled rather than losing later clears.
+            int last = Array.LastIndexOf(cleared, true);
+            for (int i = 0; i < last; i++) cleared[i] = true;
 
             return new SaveData
             {
@@ -146,6 +143,7 @@ namespace Curlaway.Core
 
         public bool IsChapterComplete(int chapter)
         {
+            if (chapter < 0 || chapter >= ChapterCount) throw new ArgumentOutOfRangeException(nameof(chapter));
             for (int i = 0; i < chapterSize[chapter]; i++)
                 if (!Data.cleared[chapterStart[chapter] + i]) return false;
             return true;
@@ -159,13 +157,14 @@ namespace Curlaway.Core
             return chapter < ChapterCount && IsChapterComplete(chapter);
         }
 
-        // Returns true when this clear earned a hint. Replays of cleared levels still earn one if flawless.
+        // Returns true when this clear earned a hint: first flawless clear only, so replaying easy levels cannot farm hints.
         public bool RecordClear(int index, bool flawless)
         {
             Check(index);
             if (!IsUnlocked(index)) throw new InvalidOperationException("Level " + (index + 1) + " is still locked.");
+            bool first = !Data.cleared[index];
             Data.cleared[index] = true;
-            if (!flawless || Data.hints >= config.hintCap) return false;
+            if (!first || !flawless || Data.hints >= config.hintCap) return false;
             Data.hints++;
             return true;
         }
