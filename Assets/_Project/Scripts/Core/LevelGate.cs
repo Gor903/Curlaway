@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace Curlaway.Core
@@ -50,7 +51,7 @@ namespace Curlaway.Core
             }
             double density = (double)covered / (board.Width * board.Height);
             if (density + 1e-9 < settings.minDensity)
-                problems.Add("density " + density.ToString("0.000") + " below " + settings.minDensity.ToString("0.000"));
+                problems.Add("density " + density.ToString("0.000", CultureInfo.InvariantCulture) + " below " + settings.minDensity.ToString("0.000", CultureInfo.InvariantCulture));
 
             if (board.Width > settings.maxWidth || board.Height > settings.maxHeight)
                 problems.Add("board " + board.Width + "x" + board.Height + " exceeds " + settings.maxWidth + "x" + settings.maxHeight);
