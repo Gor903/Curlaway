@@ -158,7 +158,7 @@ colour, so it reads in every style. (Decided 17 Dec 2026.)
 
 - Unity 6000.6.4f1, URP 2D, Android, **portrait locked**, ARM64.
 - Application id `com.gor903.curlaway`. Free. No purchases, no ads in v1.
-- **Permissions: none.** No network access in v1, so not even `INTERNET`.
+- **Permissions: `VIBRATE` only** (normal, install-time, no prompt; for the blocked-tap buzz, decided 17 Dec 2026). No network access in v1, so not even `INTERNET`.
 - Minimum API level 26, target API 36 (decided 17 Dec 2026).
 - Languages v1: English and Russian.
 - Save: local file — current level, cleared levels, hints, unlocked and chosen
@@ -204,7 +204,7 @@ Assets/_Project/Tests/    EditMode (Core, levels gate), PlayMode (flow, styles)
 | M4 | Game | screens, progression, hints, save, onboarding levels |
 | M5 | Styles | all 9 styles, unlocks, contrast check |
 | M6 | Polish | sound, haptics, animations, performance on a mid-range device |
-| M7 | Release | signed `.aab`, verified artifact (no permissions), store listing, privacy policy |
+| M7 | Release | signed `.aab`, verified artifact (only `VIBRATE`), store listing, privacy policy |
 
 Each milestone is a branch and a PR; nothing ships without a fresh go-ahead.
 
