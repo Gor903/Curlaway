@@ -16,8 +16,8 @@ namespace Curlaway.Tests.PlayMode
     {
         const int Chapter10 = 9;
         const int Chapter10First = 270;
-        const int BoardWidth = 12;
-        const int BoardHeight = 18;
+        const int BoardWidth = 17;
+        const int BoardHeight = 25;
         const int IdleFrames = 10;
         const int MeasuredRemovals = 5;
         // The recorder reports the previous frame and the tap frame itself allocates, so measuring starts after these.
