@@ -155,7 +155,7 @@ UI text against the background.
 - Unity 6000.6.4f1, URP 2D, Android, **portrait locked**, ARM64.
 - Application id `com.gor903.curlaway`. Free. No purchases, no ads in v1.
 - **Permissions: none.** No network access in v1, so not even `INTERNET`.
-- Minimum API level: to be decided at phase 1 (proposal: API 24).
+- Minimum API level 26, target API 36 (decided 17 Dec 2026).
 - Languages v1: English and Russian.
 - Save: local file — current level, cleared levels, hints, unlocked and chosen
   style, settings. Versioned, survives a corrupt file by falling back to defaults.
@@ -212,7 +212,7 @@ Ideas go to a backlog, not into v1.
 
 ## 14. Open decisions
 
-- Minimum API level (proposal: 24).
+- ~~Minimum API level~~ — decided: 26.
 - Exact chapter count and board-size ramp — to be tuned after M2 with real
   difficulty scores.
 - Whether hints should also be buyable later, once ads/purchases come in v2.
