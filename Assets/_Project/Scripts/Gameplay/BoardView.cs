@@ -92,6 +92,14 @@ namespace Curlaway.Gameplay
             if (visuals.TryGetValue(id, out visual)) Begin(AnimKind.Hint, visual);
         }
 
+        public bool IsHinting(int id)
+        {
+            if (!visuals.TryGetValue(id, out LineVisual visual)) return false;
+            for (int i = 0; i < anims.Count; i++)
+                if (anims[i].Kind == AnimKind.Hint && anims[i].Visual == visual) return true;
+            return false;
+        }
+
         void Begin(AnimKind kind, LineVisual visual)
         {
             for (int i = 0; i < anims.Count; i++)

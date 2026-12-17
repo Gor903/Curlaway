@@ -1,0 +1,21 @@
+{
+    "name": "Curlaway.App",
+    "rootNamespace": "Curlaway.App",
+    "references": [
+        "Curlaway.Core",
+        "Curlaway.Gameplay",
+        "Curlaway.Save",
+        "Curlaway.UI",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -14,6 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Curlaway.Gameplay::Curlaway.Gameplay.GameplayConfig
   rules:
     livesPerAttempt: 3
+  progress:
+    startingHints: 3
+    hintCap: 10
+    stylesAtStart: 2
   hitRadius: 0.6
   arcSegments: 8
   lineWidth: 0.3

@@ -29,7 +29,7 @@ namespace Curlaway.Gameplay
             ReadPointers(out int pressed, out Vector2 p0, out Vector2 p1);
 
             if (pressed == 0) ignoring = false;
-            else if (!ignoring && !wasPressed && p0.y > px.y * (1f - config.topBarFraction)) ignoring = true;
+            else if (!ignoring && !wasPressed && p0.y > px.y * (1f - boardCamera.TopReserved)) ignoring = true;
             wasPressed = pressed > 0;
             if (ignoring) pressed = 0;
 
