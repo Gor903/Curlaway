@@ -41,6 +41,32 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void FixedLevelsOpenTheChapterWithTheirLessons()
+        {
+            ChapterSpec spec = Spec(5, 5, 6, 300);
+            var tutorial = LevelData.FromBoard(TestBoards.B(2, 1, TestBoards.L(0, Direction.Up, 0, 0)));
+            spec.fixedLevels = new[] { tutorial };
+            spec.fixedLessons = new[] { Lesson.TapFree };
+            spec.fixedGate = new GateSettings { minDensity = 0, minLineLength = 1, maxWidth = 12, maxHeight = 18 };
+            LevelSet set = Catalog.Build(new[] { spec }, Weights);
+            Assert.AreEqual(6, set.chapters[0].levels.Length);
+            Assert.AreSame(tutorial, set.chapters[0].levels[0]);
+            Assert.AreEqual(-1, set.chapters[0].seeds[0]);
+            Assert.AreEqual(Lesson.TapFree, set.chapters[0].lessons[0]);
+            Assert.AreEqual(Lesson.None, set.chapters[0].lessons[1]);
+        }
+
+        [Test]
+        public void BrokenFixedLevelIsRefused()
+        {
+            ChapterSpec spec = Spec(5, 5, 3, 1);
+            spec.fixedLevels = new[] { LevelData.FromBoard(TestBoards.B(2, 1, TestBoards.L(0, Direction.Right, 0, 0), TestBoards.L(1, Direction.Left, 1, 0))) };
+            spec.fixedGate = new GateSettings { maxWidth = 12, maxHeight = 18 };
+            var e = Assert.Throws<InvalidOperationException>(() => Catalog.Build(new[] { spec }, Weights));
+            StringAssert.Contains("unsolvable", e.Message);
+        }
+
+        [Test]
         public void ImpossibleChapterSaysWhich()
         {
             ChapterSpec spec = Spec(5, 5, 3, 1);
