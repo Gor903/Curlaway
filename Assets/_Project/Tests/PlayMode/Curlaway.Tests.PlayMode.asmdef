@@ -3,6 +3,10 @@
     "rootNamespace": "Curlaway.Tests.PlayMode",
     "references": [
         "Curlaway.Core",
+        "Curlaway.Gameplay",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

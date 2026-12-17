@@ -89,6 +89,16 @@ namespace Curlaway.Core
             return track.Slice(s, s + BodyLength);
         }
 
+        // Largest point count Frame can return, so one buffer serves every frame.
+        public int MaxFramePoints => track.Points.Count + 2;
+
+        // Same points as Frame without allocating; returns the count and throws when the buffer is too small.
+        public int Frame(float s, Vec2[] buffer)
+        {
+            s = Math.Max(0, Math.Min(s, Travel));
+            return track.Slice(s, s + BodyLength, buffer);
+        }
+
         static float DistanceToEdge(Vec2 p, Vec2 dir, int w, int h)
         {
             if (dir.X > 0) return w - p.X;

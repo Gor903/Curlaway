@@ -84,6 +84,56 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void Slice_Buffer_MatchesAllocatingSlice()
+        {
+            var p = new Polyline(new[] { new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 2) });
+            var expected = p.Slice(1, 3);
+            var buffer = new Vec2[8];
+            int count = p.Slice(1, 3, buffer);
+            Assert.AreEqual(expected.Count, count);
+            for (int i = 0; i < count; i++) Near(expected[i], buffer[i]);
+        }
+
+        [Test]
+        public void Slice_Buffer_TooSmall_Throws()
+        {
+            var p = new Polyline(new[] { new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 2) });
+            Assert.Throws<ArgumentException>(() => p.Slice(0, 4, new Vec2[2]));
+        }
+
+        [TestCase(0f)]
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void SlideOut_FrameBuffer_MatchesFrame(float at)
+        {
+            Line line = L(0, Direction.Up, 0, 0, 1, 0, 1, 1);
+            var slide = new SlideOut(line, 3, 3, 8, 0.5f);
+            float s = at < 0 ? slide.Travel : at == 0 ? 0 : slide.Travel / 2;
+            var expected = slide.Frame(s);
+            var buffer = new Vec2[slide.MaxFramePoints];
+            int count = slide.Frame(s, buffer);
+            Assert.AreEqual(expected.Count, count);
+            for (int i = 0; i < count; i++) Near(expected[i], buffer[i]);
+        }
+
+        [Test]
+        public void Frame_BufferTooSmall_Throws()
+        {
+            var slide = new SlideOut(L(0, Direction.Right, 0, 0, 1, 0), 4, 1, 8, 0.5f);
+            Assert.Throws<ArgumentException>(() => slide.Frame(0, new Vec2[1]));
+        }
+
+        [Test]
+        public void MaxFramePoints_BoundsEveryFrame()
+        {
+            Line line = L(0, Direction.Up, 0, 0, 1, 0, 1, 1, 2, 1, 2, 2);
+            var slide = new SlideOut(line, 4, 4, 8, 0.5f);
+            var buffer = new Vec2[slide.MaxFramePoints];
+            for (float s = 0; s <= slide.Travel + 0.01f; s += 0.05f)
+                Assert.LessOrEqual(slide.Frame(s, buffer), slide.MaxFramePoints);
+        }
+
+        [Test]
         public void TapInsideACellPicksItsLine()
         {
             Board board = B(3, 1, L(0, Direction.Up, 0, 0), L(1, Direction.Up, 1, 0, 2, 0));
