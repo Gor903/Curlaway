@@ -88,7 +88,11 @@ tests() {
     lower=$(echo "$platform" | tr '[:upper:]' '[:lower:]')
     rm -f "$RESULTS_DIR/$lower.xml"
     unity "tests-$lower" -runTests -testPlatform "$platform" "${filter[@]}" -testResults "$RESULTS_DIR/$lower.xml"
-    summarise "$platform" "$RESULTS_DIR/$lower.xml" || status=1
+    if ! summarise "$platform" "$RESULTS_DIR/$lower.xml"; then
+      status=1
+      # No results means the editor stopped early; a narrow filter keeps the public log free of noise.
+      [ -f "$RESULTS_DIR/$lower.xml" ] || grep -E "error CS|Exception|Aborting|Fatal|Crash|Cannot (resolve|perform upm)|An error occurred" "$LOG_DIR/tests-$lower.log" | grep -v "^Importing" | sort -u | head -40
+    fi
   done
   return "$status"
 }
