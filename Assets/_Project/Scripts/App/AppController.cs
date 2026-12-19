@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Curlaway.Ads;
 using Curlaway.Audio;
 using Curlaway.Core;
 using Curlaway.Gameplay;
@@ -21,6 +22,10 @@ namespace Curlaway.App
         // Tests swap the vibration driver for a fake; null means the platform one.
         public static IHapticsDriver HapticsDriverOverride;
 
+        // Tests swap the ad network and the store for fakes; null means AdMob and Play on a phone, stand-ins in the editor.
+        public static IAdService AdServiceOverride;
+        public static IPurchaseService PurchaseServiceOverride;
+
         [SerializeField] GameplayConfig config;
         [SerializeField] AudioConfig audioConfig;
         [SerializeField] AudioSourcePool soundOutput;
@@ -39,6 +44,7 @@ namespace Curlaway.App
         AudioService audio;
         HapticsService haptics;
         IHapticsDriver hapticsDriver;
+        InterstitialPacing pacing;
 
         public Progress Progress { get; private set; }
         public SaveService<SaveData> Save { get; private set; }
@@ -51,6 +57,8 @@ namespace Curlaway.App
         public SettingsScreen Settings => settings;
         public StylesScreen StylesScreen => stylesScreen;
         public int StyleIndex { get; private set; }
+        public IAdService Ads { get; private set; }
+        public IPurchaseService Store { get; private set; }
 
         void Start()
         {
@@ -77,6 +85,7 @@ namespace Curlaway.App
             }
 #endif
             Save.Data = Progress.Data;
+            Progress.StyleNames = styleCatalog.Names();
             audio = new AudioService(audioConfig, soundOutput, () => Progress.Data.sound);
             hapticsDriver = HapticsDriverOverride ?? new AndroidHapticsDriver();
             haptics = new HapticsService(() => Progress.Data.haptics, hapticsDriver);
@@ -94,11 +103,14 @@ namespace Curlaway.App
             settings.SoundPressed += ToggleSound;
             settings.HapticsPressed += ToggleHaptics;
             settings.LanguagePressed += CycleLanguage;
+            settings.PrivacyPressed += ShowPrivacy;
+            settings.RemoveAdsPressed += BuyRemoveAds;
             settings.BackPressed += GoHome;
             game.ProgressChanged += SaveNow;
             game.HomeRequested += GoHome;
             game.LineRemoved += audio.LineRemoved;
             game.LineBlocked += OnLineBlocked;
+            SetUpAds();
 
             LevelRef sampleAt = Progress.Locate(config.styleSampleLevel);
             styleSample = levelSet.chapters[sampleAt.Chapter].levels[sampleAt.Level].ToBoard();
@@ -111,6 +123,113 @@ namespace Curlaway.App
         void OnDestroy()
         {
             (hapticsDriver as System.IDisposable)?.Dispose();
+            if (Ads != null) Ads.ReadinessChanged -= RefreshAdOffers;
+            if (Store != null)
+            {
+                Store.RemoveAdsOwned -= OnRemoveAdsOwned;
+                Store.Changed -= RefreshStoreOffer;
+            }
+        }
+
+        void SetUpAds()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Ads = AdServiceOverride ?? new AdMobAdService();
+            Store = PurchaseServiceOverride ?? new PlayPurchaseService();
+#elif UNITY_EDITOR
+            Ads = AdServiceOverride ?? new EditorAdService();
+            Store = PurchaseServiceOverride ?? new EditorPurchaseService();
+#else
+            Ads = AdServiceOverride ?? new NullAdService();
+            Store = PurchaseServiceOverride ?? new NullPurchaseService();
+#endif
+            pacing = new InterstitialPacing(config.ads);
+            Ads.ReadinessChanged += RefreshAdOffers;
+            Store.RemoveAdsOwned += OnRemoveAdsOwned;
+            Store.Changed += RefreshStoreOffer;
+            game.LevelCleared += _ => pacing.NoteLevelCleared();
+            game.BeforeNext = BetweenLevels;
+            game.HintAdRequested += WatchHintAd;
+            game.ReviveAdRequested += WatchReviveAd;
+            Ads.Init();
+            Store.Init();
+            RefreshAdOffers();
+        }
+
+        // The only place an interstitial can appear: between a cleared level and the next, when pacing allows.
+        void BetweenLevels(System.Action proceed)
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (!pacing.ShouldShow(game.LevelIndex + 1, now, Progress.Data.adsRemoved) || !Ads.IsInterstitialReady)
+            {
+                proceed();
+                return;
+            }
+            pacing.NoteInterstitialShown(now);
+            Ads.ShowInterstitial(proceed);
+        }
+
+        void WatchHintAd()
+        {
+            ShowRewarded(RewardedPlacement.Hint, () => game.GrantAdHints(config.ads.hintsPerAd));
+        }
+
+        void WatchReviveAd()
+        {
+            ShowRewarded(RewardedPlacement.ExtraLife, () => game.ReviveFromAd(config.ads.livesPerAd));
+        }
+
+        void WatchStyleAd(int index)
+        {
+            ShowRewarded(RewardedPlacement.UnlockStyle, () =>
+            {
+                if (Progress.GrantStyle(index)) ChooseStyle(index);
+            });
+        }
+
+        void ShowRewarded(RewardedPlacement placement, System.Action reward)
+        {
+            if (!Ads.IsRewardedReady(placement)) return;
+            pacing.NoteRewardedShown(Time.realtimeSinceStartupAsDouble);
+            Ads.ShowRewarded(placement, earned =>
+            {
+                if (earned) reward();
+                RefreshAdOffers();
+            });
+        }
+
+        void RefreshAdOffers()
+        {
+            game.SetAdOffers(Ads.IsRewardedReady(RewardedPlacement.Hint), Ads.IsRewardedReady(RewardedPlacement.ExtraLife));
+            if (router.Current == ScreenId.Styles) RefreshStyles();
+        }
+
+        void OnRemoveAdsOwned()
+        {
+            if (Progress.Data.adsRemoved) return;
+            Progress.Data.adsRemoved = true;
+            SaveNow();
+            RefreshStoreOffer();
+        }
+
+        void RefreshStoreOffer()
+        {
+            if (router.Current == ScreenId.Settings) ShowSettingsValues();
+        }
+
+        void BuyRemoveAds()
+        {
+            if (!Progress.Data.adsRemoved) Store.BuyRemoveAds();
+        }
+
+        void ShowPrivacy()
+        {
+            Ads.ShowPrivacyOptions();
+        }
+
+        void ShowSettingsValues()
+        {
+            settings.Show(Progress.Data, Store.CanBuy, Store.RemoveAdsPrice);
         }
 
         void Update()
@@ -159,7 +278,7 @@ namespace Curlaway.App
         public void OpenSettings()
         {
             router.Show(ScreenId.Settings);
-            settings.Show(Progress.Data);
+            ShowSettingsValues();
         }
 
         public void GoHome()
@@ -180,9 +299,11 @@ namespace Curlaway.App
             haptics.Buzz(audioConfig.blockedBuzzMilliseconds, audioConfig.blockedBuzzAmplitude);
         }
 
+        // A locked style takes a press only when an unlock ad is ready.
         void OnStylePressed(int index)
         {
-            ChooseStyle(index);
+            if (Progress.IsStyleUnlocked(index)) ChooseStyle(index);
+            else WatchStyleAd(index);
         }
 
         void ApplyStyle()
@@ -194,7 +315,7 @@ namespace Curlaway.App
 
         void RefreshStyles()
         {
-            stylesScreen.Show(styleCatalog, Progress, StyleIndex, styleSample);
+            stylesScreen.Show(styleCatalog, Progress, StyleIndex, styleSample, Ads.IsRewardedReady(RewardedPlacement.UnlockStyle));
         }
 
         void OnLevelPressed(int index)
@@ -224,7 +345,7 @@ namespace Curlaway.App
         void SettingChanged()
         {
             SaveNow();
-            settings.Show(Progress.Data);
+            ShowSettingsValues();
         }
 
         void SaveNow()

@@ -18,10 +18,11 @@ namespace Curlaway.UI
         public Button Button => button;
         public string LockText => lockLabel.text;
 
-        public void Show(StyleAsset style, bool unlocked, bool chosen, string lockText, Board sample, GameplayConfig config, float lockedAlpha)
+        // pressable lets a locked card take a press too, for the rewarded-ad unlock.
+        public void Show(StyleAsset style, bool unlocked, bool pressable, bool chosen, string lockText, Board sample, GameplayConfig config, float lockedAlpha)
         {
             float alpha = unlocked ? 1f : lockedAlpha;
-            button.interactable = unlocked;
+            button.interactable = unlocked || pressable;
             button.targetGraphic.color = style.Background;
             preview.Set(style, sample, config);
             preview.color = new Color(1f, 1f, 1f, alpha);

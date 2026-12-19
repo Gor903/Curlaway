@@ -364,7 +364,7 @@ namespace Curlaway.Editor
             Button language = ButtonWith("LanguageButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
             Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
             Button credits = ButtonWith("CreditsButton", screen, font, Strings.Key.Credits, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
-            privacy.interactable = false;
+            Button removeAds = ButtonWith("RemoveAdsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.24f), new Vector2(0.85f, 0.32f));
             credits.interactable = false;
             Set(settings, "soundButton", sound);
             Set(settings, "soundLabel", sound.GetComponentInChildren<Text>());
@@ -374,6 +374,8 @@ namespace Curlaway.Editor
             Set(settings, "languageLabel", language.GetComponentInChildren<Text>());
             Set(settings, "privacyButton", privacy);
             Set(settings, "creditsButton", credits);
+            Set(settings, "removeAdsButton", removeAds);
+            Set(settings, "removeAdsLabel", removeAds.GetComponentInChildren<Text>());
             Set(settings, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.08f), new Vector2(0.75f, 0.16f)));
             return settings;
         }
@@ -394,6 +396,8 @@ namespace Curlaway.Editor
             Button next = ButtonWith("NextButton", win.transform, font, Strings.Key.Next, style, ButtonFontSize, new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.4f));
             GameObject lose = Panel("LosePanel", screen, font, Strings.Key.OutOfLives, style);
             Button retry = ButtonWith("RetryButton", lose.transform, font, Strings.Key.Retry, style, ButtonFontSize, new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.4f));
+            Button revive = ButtonWith("ReviveButton", lose.transform, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.18f), new Vector2(0.85f, 0.27f));
+            revive.gameObject.SetActive(false);
             win.SetActive(false);
             lose.SetActive(false);
 
@@ -419,6 +423,8 @@ namespace Curlaway.Editor
             Set(hud, "nextButton", next);
             Set(hud, "losePanel", lose);
             Set(hud, "retryButton", retry);
+            Set(hud, "reviveButton", revive);
+            Set(hud, "reviveLabel", revive.GetComponentInChildren<Text>());
             return hud;
         }
 

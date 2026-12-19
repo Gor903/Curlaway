@@ -9,6 +9,7 @@ namespace Curlaway.Gameplay
     {
         public RulesConfig rules = new RulesConfig();
         public ProgressConfig progress = new ProgressConfig();
+        public AdConfig ads = new AdConfig();
 
         [Header("Taps and shape")]
         public float hitRadius;
@@ -67,6 +68,15 @@ namespace Curlaway.Gameplay
         {
             rules = new RulesConfig { livesPerAttempt = 3 };
             progress = new ProgressConfig { startingHints = 3, hintCap = 10, stylesAtStart = 2 };
+            ads = new AdConfig
+            {
+                interstitialAfterLevel = 10,
+                levelsBetweenInterstitials = 4,
+                secondsBetweenAds = 180f,
+                hintsPerAd = 2,
+                livesPerAd = 1,
+                revivesPerAttempt = 1,
+            };
             hitRadius = 0.6f;
             arcSegments = 8;
             lineWidthMin = 0.05f;

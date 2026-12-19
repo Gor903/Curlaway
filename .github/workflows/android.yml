@@ -68,12 +68,20 @@ jobs:
           CURLAWAY_KEYSTORE_PASS: ${{ secrets.CURLAWAY_KEYSTORE_PASS }}
           CURLAWAY_KEY_ALIAS: ${{ secrets.CURLAWAY_KEY_ALIAS }}
           CURLAWAY_KEY_PASS: ${{ secrets.CURLAWAY_KEY_PASS }}
+          CURLAWAY_ADMOB_APP_ID: ${{ secrets.CURLAWAY_ADMOB_APP_ID }}
+          CURLAWAY_ADMOB_INTERSTITIAL_ID: ${{ secrets.CURLAWAY_ADMOB_INTERSTITIAL_ID }}
+          CURLAWAY_ADMOB_REWARDED_HINT_ID: ${{ secrets.CURLAWAY_ADMOB_REWARDED_HINT_ID }}
+          CURLAWAY_ADMOB_REWARDED_EXTRA_LIFE_ID: ${{ secrets.CURLAWAY_ADMOB_REWARDED_EXTRA_LIFE_ID }}
+          CURLAWAY_ADMOB_REWARDED_UNLOCK_STYLE_ID: ${{ secrets.CURLAWAY_ADMOB_REWARDED_UNLOCK_STYLE_ID }}
         run: |
           docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
             -v "$RUNNER_TEMP/signing:/signing:ro" \
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e CURLAWAY_KEYSTORE=/signing/upload.keystore \
             -e CURLAWAY_KEYSTORE_PASS -e CURLAWAY_KEY_ALIAS -e CURLAWAY_KEY_PASS \
+            -e CURLAWAY_ADMOB_APP_ID -e CURLAWAY_ADMOB_INTERSTITIAL_ID \
+            -e CURLAWAY_ADMOB_REWARDED_HINT_ID -e CURLAWAY_ADMOB_REWARDED_EXTRA_LIFE_ID \
+            -e CURLAWAY_ADMOB_REWARDED_UNLOCK_STYLE_ID \
             "$UNITY_IMAGE" tools/ci_unity.sh release
 
       - name: Drop the upload key
