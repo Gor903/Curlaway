@@ -81,9 +81,10 @@ namespace Curlaway.Gameplay
             Easing = style.slideEasing;
             arrowLength = Mathf.Min(config.HeadStraight, Slide.BodyLength);
 
-            int vertices = style.cap == LineCap.Round ? config.capVertices : 0;
-            body.numCapVertices = vertices;
-            body.numCornerVertices = vertices;
+            body.numCapVertices = style.cap == LineCap.Round ? config.capVertices : 0;
+            // Arcs are already round. Corner fans on arc steps shorter than the line is wide fold over and show as pinches
+            // and bumps on tight turns, so the body joins its points without them.
+            body.numCornerVertices = 0;
             pressed = false;
             alpha = 1f;
             SetWidthScale(1f);
