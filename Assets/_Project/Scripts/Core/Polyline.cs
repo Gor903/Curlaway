@@ -33,19 +33,21 @@ namespace Curlaway.Core
             return span <= 0 ? points[i] : Vec2.Lerp(points[i], points[i + 1], (s - distance[i]) / span);
         }
 
+        // A slice end this close to a corner would leave a sliver segment whose direction is noise; the end replaces that corner.
+        public const float MinGap = 1e-3f;
+
         // The part between two distances along the path, clamped to the path, endpoints included.
         public List<Vec2> Slice(float from, float to)
         {
-            from = Math.Max(0, Math.Min(from, Length));
-            to = Math.Max(from, Math.Min(to, Length));
-            var result = new List<Vec2> { PointAt(from) };
-            for (int i = 0; i < points.Length; i++)
-                if (distance[i] > from && distance[i] < to) result.Add(points[i]);
-            result.Add(PointAt(to));
+            var buffer = new Vec2[points.Length + 2];
+            int count = Slice(from, to, buffer);
+            var result = new List<Vec2>(count);
+            for (int i = 0; i < count; i++) result.Add(buffer[i]);
             return result;
         }
 
         // Same points as Slice without allocating; returns the count and throws when the buffer is too small.
+        // No two neighbours are closer than MinGap, unless the slice itself is that short.
         public int Slice(float from, float to, Vec2[] buffer)
         {
             if (buffer == null) throw new ArgumentNullException(nameof(buffer));
@@ -54,8 +56,11 @@ namespace Curlaway.Core
             int count = 0;
             Put(buffer, ref count, PointAt(from));
             for (int i = 0; i < points.Length; i++)
-                if (distance[i] > from && distance[i] < to) Put(buffer, ref count, points[i]);
-            Put(buffer, ref count, PointAt(to));
+                if (distance[i] > from && distance[i] < to && Vec2.Distance(buffer[count - 1], points[i]) >= MinGap)
+                    Put(buffer, ref count, points[i]);
+            Vec2 end = PointAt(to);
+            if (count > 1 && Vec2.Distance(buffer[count - 1], end) < MinGap) buffer[count - 1] = end;
+            else Put(buffer, ref count, end);
             return count;
         }
 

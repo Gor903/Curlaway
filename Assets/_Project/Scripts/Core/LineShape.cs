@@ -12,6 +12,8 @@ namespace Curlaway.Core
         public const float ArcRadius = 0.5f;
         // A turn needs some radius left, so the straight stretch stays inside the cell.
         public const float MaxHeadStraight = 0.45f;
+        // Points closer than this are one point: a zero-length segment has no direction, and line renderers draw a pinch or a spike there.
+        public const float MinGap = 1e-4f;
 
         public static Polyline Build(Line line, int arcSegments, float headStraight = 0f)
         {
@@ -29,22 +31,22 @@ namespace Curlaway.Core
 
                 if (i == 0)
                 {
-                    if (isHead) points.Add(center + Vec2.Of(exit) * ArcRadius);
+                    if (isHead) Add(points, center + Vec2.Of(exit) * ArcRadius);
                     continue;
                 }
 
                 Direction entry = line.Cells[i - 1].DirectionTo(line.Cells[i]).Value;
                 if (entry == exit)
                 {
-                    points.Add(center);
-                    if (isHead) points.Add(center + Vec2.Of(exit) * ArcRadius);
+                    Add(points, center);
+                    if (isHead) Add(points, center + Vec2.Of(exit) * ArcRadius);
                 }
                 else if (isHead && headStraight > 0f)
                 {
                     float radius = ArcRadius - headStraight;
-                    points.Add(center - Vec2.Of(entry) * radius);
+                    Add(points, center - Vec2.Of(entry) * radius);
                     AddArc(points, center, entry, exit, arcSegments, radius);
-                    points.Add(center + Vec2.Of(exit) * ArcRadius);
+                    Add(points, center + Vec2.Of(exit) * ArcRadius);
                 }
                 else
                 {
@@ -67,8 +69,15 @@ namespace Curlaway.Core
             for (int k = 0; k <= segments; k++)
             {
                 float a = start + sweep * k / segments;
-                points.Add(pivot + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * radius);
+                Add(points, pivot + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * radius);
             }
+        }
+
+        // An arc starts where the stretch before it ended, so adding blindly would repeat that point.
+        static void Add(List<Vec2> points, Vec2 p)
+        {
+            if (points.Count > 0 && Vec2.Distance(points[points.Count - 1], p) < MinGap) return;
+            points.Add(p);
         }
     }
 
