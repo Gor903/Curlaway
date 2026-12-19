@@ -271,6 +271,7 @@ namespace Curlaway.App
             StyleIndex = index;
             Progress.Data.chosenStyle = styleCatalog[index].Name;
             ApplyStyle();
+            audio.Preview();
             SaveNow();
             RefreshStyles();
             return true;
@@ -312,6 +313,7 @@ namespace Curlaway.App
             StyleAsset style = styleCatalog[StyleIndex];
             styleApplier.Apply(style);
             game.View.SetStyle(style);
+            soundOutput.SetTimbre(StyleTimbres.For(style.Name));
         }
 
         void RefreshStyles()
