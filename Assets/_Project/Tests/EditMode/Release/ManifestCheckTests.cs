@@ -7,8 +7,6 @@ namespace Curlaway.Tests.Release
 {
     public class ManifestCheckTests
     {
-        const string InternetRemove = "android.permission.INTERNET\" tools:node=\"remove\"";
-
         static string Shipped()
         {
             return File.ReadAllText(ReleaseSettings.ManifestPath);
@@ -25,11 +23,19 @@ namespace Curlaway.Tests.Release
             CollectionAssert.IsEmpty(Check(Shipped()));
         }
 
+        // Ads and billing need the network; stripping it would ship a game that silently shows no ads.
         [Test]
-        public void InternetDeclared_Fails()
+        public void InternetStripped_Fails()
         {
-            string xml = Shipped().Replace(InternetRemove, "android.permission.INTERNET\"");
+            string xml = Shipped().Replace("android.permission.INTERNET\"", "android.permission.INTERNET\" tools:node=\"remove\"");
             Assert.IsTrue(Check(xml).Any(p => p.Contains("INTERNET")));
+        }
+
+        [Test]
+        public void RequiredRemovalMissing_Fails()
+        {
+            var problems = ManifestCheck.Check(Shipped(), ReleaseSettings.Permissions, new[] { "android.permission.READ_PHONE_STATE" }, ReleaseSettings.ActivityClass);
+            Assert.IsTrue(problems.Any(p => p.Contains("READ_PHONE_STATE")));
         }
 
         [Test]

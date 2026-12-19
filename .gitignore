@@ -118,3 +118,9 @@ keystore.properties
 /.claude/
 /.artifacts/
 /.idea/
+
+# Written at build time from CURLAWAY_ADMOB_* env vars; ad network IDs stay out of the repo
+/Assets/Resources/AdUnitIds.json*
+/Assets/Resources.meta
+/Assets/GoogleMobileAds/
+/Assets/GoogleMobileAds.meta

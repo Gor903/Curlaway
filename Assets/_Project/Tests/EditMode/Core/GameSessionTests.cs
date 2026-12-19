@@ -152,5 +152,44 @@ namespace Curlaway.Tests.Core
             var nullPath = new LevelData { width = 2, height = 2, lines = new[] { new LineData { path = null } } };
             Assert.Throws<System.ArgumentException>(() => nullPath.ToBoard());
         }
+
+        static GameSession Lost()
+        {
+            var session = new GameSession(Chain(), Rules);
+            for (int i = 0; i < Rules.livesPerAttempt; i++) session.Tap(0);
+            Assert.AreEqual(SessionState.Lost, session.State);
+            return session;
+        }
+
+        [Test]
+        public void Revive_ContinuesALostAttemptOnTheSameBoard()
+        {
+            GameSession session = Lost();
+            Assert.IsTrue(session.Revive(1));
+            Assert.AreEqual(SessionState.Playing, session.State);
+            Assert.AreEqual(1, session.Lives);
+            Assert.AreEqual(1, session.Revives);
+            Assert.IsTrue(session.Board.HasLine(0), "The board is not reset.");
+            Assert.IsTrue(session.LostLifeThisAttempt, "A revived attempt is not flawless.");
+            Assert.AreEqual(TapOutcome.Removed, session.Tap(1).Outcome);
+        }
+
+        [Test]
+        public void Revive_OnlyWhenLost()
+        {
+            var session = new GameSession(Chain(), Rules);
+            Assert.IsFalse(session.Revive(1));
+            Assert.AreEqual(3, session.Lives);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Lost().Revive(0));
+        }
+
+        [Test]
+        public void Restart_ClearsRevives()
+        {
+            GameSession session = Lost();
+            session.Revive(1);
+            session.Restart();
+            Assert.AreEqual(0, session.Revives);
+        }
     }
 }

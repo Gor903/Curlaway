@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace Curlaway.UI
 {
-    // Every style as a card; locked ones show which chapter opens them. It reports presses, the app changes the style.
+    // Every style as a card; locked ones show which chapter opens them, or that an ad does. It reports presses, the app changes the style.
     public sealed class StylesScreen : MonoBehaviour
     {
         [SerializeField] RectTransform grid;
@@ -22,6 +22,7 @@ namespace Curlaway.UI
         Progress progress;
         int chosen;
         Board sample;
+        bool unlockAdOffered;
 
         public event Action<int> StylePressed;
         public event Action BackPressed;
@@ -43,12 +44,13 @@ namespace Curlaway.UI
             Strings.LanguageChanged -= Refresh;
         }
 
-        public void Show(StyleCatalog styles, Progress current, int chosenIndex, Board sampleBoard)
+        public void Show(StyleCatalog styles, Progress current, int chosenIndex, Board sampleBoard, bool adOffered)
         {
             catalog = styles;
             progress = current;
             chosen = chosenIndex;
             sample = sampleBoard;
+            unlockAdOffered = adOffered;
             Refresh();
         }
 
@@ -74,8 +76,9 @@ namespace Curlaway.UI
             for (int i = 0; i < catalog.Count; i++)
             {
                 bool unlocked = progress.IsStyleUnlocked(i);
-                string lockText = unlocked ? "" : Strings.Get(Strings.Key.StyleLocked, progress.StyleUnlockChapter(i) + 1);
-                cards[i].Show(catalog[i], unlocked, i == chosen, lockText, sample, config, lockedAlpha);
+                string lockKey = unlockAdOffered ? Strings.Key.StyleLockedOrAd : Strings.Key.StyleLocked;
+                string lockText = unlocked ? "" : Strings.Get(lockKey, progress.StyleUnlockChapter(i) + 1);
+                cards[i].Show(catalog[i], unlocked, unlockAdOffered, i == chosen, lockText, sample, config, lockedAlpha);
             }
         }
 
