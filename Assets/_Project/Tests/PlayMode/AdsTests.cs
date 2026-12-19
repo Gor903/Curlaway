@@ -14,9 +14,9 @@ namespace Curlaway.Tests.PlayMode
     {
         EditorAdService ads;
 
-        IEnumerator BootWithAds(int cleared = 0, int hints = -1)
+        IEnumerator BootWithAds(int cleared = 0, int hints = -1, bool privacyOptions = false)
         {
-            ads = new EditorAdService();
+            ads = new EditorAdService { PrivacyOptionsRequired = privacyOptions };
             AppController.AdServiceOverride = ads;
             AppController.PurchaseServiceOverride = new EditorPurchaseService();
             yield return Boot(cleared, hints);
@@ -120,7 +120,24 @@ namespace Curlaway.Tests.PlayMode
             yield return Boot();
             yield return Click(app.Home.SettingsButton);
             Assert.IsFalse(app.Settings.RemoveAdsButton.gameObject.activeInHierarchy);
+            Assert.IsFalse(app.Settings.PrivacyButton.gameObject.activeInHierarchy, "No consent region, no privacy button.");
+        }
+
+        [UnityTest]
+        public IEnumerator ConsentRegion_ShowsPrivacyButton()
+        {
+            yield return BootWithAds(privacyOptions: true);
+            yield return Click(app.Home.SettingsButton);
+            Assert.IsTrue(app.Settings.PrivacyButton.gameObject.activeInHierarchy);
             Assert.IsTrue(app.Settings.PrivacyButton.interactable);
+        }
+
+        [UnityTest]
+        public IEnumerator NoConsentRegion_HidesPrivacyButton()
+        {
+            yield return BootWithAds();
+            yield return Click(app.Home.SettingsButton);
+            Assert.IsFalse(app.Settings.PrivacyButton.gameObject.activeInHierarchy);
         }
     }
 }

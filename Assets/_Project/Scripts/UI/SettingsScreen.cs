@@ -62,9 +62,11 @@ namespace Curlaway.UI
         }
 
         // canBuyRemoveAds and its price come from the store; the button hides until the store answers.
-        public void Show(SaveData current, bool canBuyRemoveAds, string removeAdsPrice)
+        // The privacy button shows only where the ad consent rules call for a way back to the choices.
+        public void Show(SaveData current, bool canBuyRemoveAds, string removeAdsPrice, bool privacyOptions)
         {
             data = current;
+            privacyButton.gameObject.SetActive(privacyOptions);
             canBuy = canBuyRemoveAds;
             price = removeAdsPrice ?? "";
             Refresh();
