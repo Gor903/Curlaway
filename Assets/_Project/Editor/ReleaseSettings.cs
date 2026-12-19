@@ -59,14 +59,12 @@ namespace Curlaway.Editor
         public static readonly string[] Permissions =
         {
             "android.permission.VIBRATE",
-        };
-
-        /// <summary>Permissions Unity adds on its own that the manifest must strip.</summary>
-        public static readonly string[] RemovedPermissions =
-        {
             "android.permission.INTERNET",
             "android.permission.ACCESS_NETWORK_STATE",
         };
+
+        /// <summary>Permissions Unity adds on its own that the manifest must strip; none since ads need the network.</summary>
+        public static readonly string[] RemovedPermissions = { };
 
         /// <summary>
         /// The activity the manifest must declare. Paired with the GameActivity
@@ -88,16 +86,11 @@ namespace Curlaway.Editor
         public const string EnvKeyPass = "CURLAWAY_KEY_PASS";
 
         /// <summary>
-        /// False while the shipping build contains no ad SDK. A game that opens
-        /// no socket must not declare INTERNET: it would contradict the privacy
-        /// policy and the data-safety form, and users would see a permission the
-        /// game never uses.
-        ///
-        /// Adding an ad SDK flips four things together, and they must move
-        /// together or the build is dishonest: this constant, <see cref="RemovedPermissions"/>,
-        /// the <c>tools:node="remove"</c> entry in the custom manifest, and the
-        /// data-safety answers in the submission pack.
+        /// True since AdMob ads and Play Billing (19 Dec 2026). This moves together
+        /// with <see cref="Permissions"/>, the custom manifest, the ads and
+        /// advertising-ID declarations, Data safety and the privacy policy, or
+        /// the build is dishonest.
         /// </summary>
-        public const bool RequiresInternet = false;
+        public const bool RequiresInternet = true;
     }
 }

@@ -3,6 +3,7 @@
     "rootNamespace": "Curlaway.Tests.PlayMode",
     "references": [
         "Curlaway.Core",
+        "Curlaway.Ads",
         "Curlaway.Themes",
         "Curlaway.Gameplay",
         "Curlaway.Save",
