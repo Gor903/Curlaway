@@ -46,6 +46,8 @@ namespace Curlaway.Core
         public int Lives { get; private set; }
         public SessionState State { get; private set; }
         public bool LostLifeThisAttempt { get; private set; }
+        // Continues bought with a rewarded ad this attempt; Restart clears them.
+        public int Revives { get; private set; }
 
         public GameSession(LevelData level, RulesConfig rules)
         {
@@ -63,6 +65,18 @@ namespace Curlaway.Core
             Lives = rules.livesPerAttempt;
             State = Board.IsEmpty ? SessionState.Won : SessionState.Playing;
             LostLifeThisAttempt = false;
+            Revives = 0;
+        }
+
+        // A lost attempt continues on the same board with fresh lives; false when the attempt is not lost.
+        public bool Revive(int lives)
+        {
+            if (State != SessionState.Lost) return false;
+            if (lives <= 0) throw new ArgumentOutOfRangeException(nameof(lives));
+            Lives = lives;
+            State = SessionState.Playing;
+            Revives++;
+            return true;
         }
 
         // A tap on nothing (Board.Empty) or on a line already gone is ignored and never costs a life.

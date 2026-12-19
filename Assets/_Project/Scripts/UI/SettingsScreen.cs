@@ -16,18 +16,27 @@ namespace Curlaway.UI
         [SerializeField] Text languageLabel;
         [SerializeField] Button privacyButton;
         [SerializeField] Button creditsButton;
+        [SerializeField] Button removeAdsButton;
+        [SerializeField] Text removeAdsLabel;
         [SerializeField] Button backButton;
 
         SaveData data;
+        bool canBuy;
+        string price = "";
 
         public event Action SoundPressed;
         public event Action HapticsPressed;
         public event Action LanguagePressed;
+        public event Action PrivacyPressed;
+        public event Action RemoveAdsPressed;
         public event Action BackPressed;
 
         public Button SoundButton => soundButton;
         public Button HapticsButton => hapticsButton;
         public Button LanguageButton => languageButton;
+        public Button PrivacyButton => privacyButton;
+        public Button RemoveAdsButton => removeAdsButton;
+        public Text RemoveAdsLabel => removeAdsLabel;
         public Button BackButton => backButton;
         public Text SoundLabel => soundLabel;
         public Text LanguageLabel => languageLabel;
@@ -37,6 +46,8 @@ namespace Curlaway.UI
             soundButton.onClick.AddListener(() => SoundPressed?.Invoke());
             hapticsButton.onClick.AddListener(() => HapticsPressed?.Invoke());
             languageButton.onClick.AddListener(() => LanguagePressed?.Invoke());
+            privacyButton.onClick.AddListener(() => PrivacyPressed?.Invoke());
+            removeAdsButton.onClick.AddListener(() => RemoveAdsPressed?.Invoke());
             backButton.onClick.AddListener(() => BackPressed?.Invoke());
         }
 
@@ -50,9 +61,12 @@ namespace Curlaway.UI
             Strings.LanguageChanged -= Refresh;
         }
 
-        public void Show(SaveData current)
+        // canBuyRemoveAds and its price come from the store; the button hides until the store answers.
+        public void Show(SaveData current, bool canBuyRemoveAds, string removeAdsPrice)
         {
             data = current;
+            canBuy = canBuyRemoveAds;
+            price = removeAdsPrice ?? "";
             Refresh();
         }
 
@@ -62,6 +76,9 @@ namespace Curlaway.UI
             soundLabel.text = Strings.Get(Strings.Key.Sound, OnOff(data.sound));
             hapticsLabel.text = Strings.Get(Strings.Key.Haptics, OnOff(data.haptics));
             languageLabel.text = Strings.Get(Strings.Key.Language, LanguageName(data.language));
+            removeAdsButton.gameObject.SetActive(data.adsRemoved || canBuy);
+            removeAdsButton.interactable = !data.adsRemoved && canBuy;
+            removeAdsLabel.text = data.adsRemoved ? Strings.Get(Strings.Key.AdsRemoved) : Strings.Get(Strings.Key.RemoveAds, price);
         }
 
         static string OnOff(bool on)

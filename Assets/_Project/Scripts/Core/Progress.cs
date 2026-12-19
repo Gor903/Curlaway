@@ -17,6 +17,10 @@ namespace Curlaway.Core
         public bool haptics = true;
         // Empty means follow the system language.
         public string language = "";
+        // Styles opened early by a rewarded ad, by name so a reordered catalog keeps them.
+        public string[] rewardedStyles = new string[0];
+        // Cached Remove ads purchase, so an offline launch still shows no interstitials.
+        public bool adsRemoved;
     }
 
     [Serializable]
@@ -59,7 +63,18 @@ namespace Curlaway.Core
                 music = loaded.music,
                 haptics = loaded.haptics,
                 language = loaded.language ?? "",
+                rewardedStyles = CleanNames(loaded.rewardedStyles),
+                adsRemoved = loaded.adsRemoved,
             };
+        }
+
+        static string[] CleanNames(string[] names)
+        {
+            var kept = new List<string>();
+            if (names != null)
+                foreach (string name in names)
+                    if (!string.IsNullOrEmpty(name) && !kept.Contains(name)) kept.Add(name);
+            return kept.ToArray();
         }
     }
 
@@ -152,13 +167,26 @@ namespace Curlaway.Core
         // Editor-only preview switch: every style opens, the save is untouched. Builds never set it.
         public bool UnlockAllStyles { get; set; }
 
+        // Catalog order, set by the app; without it a style opens only by its chapter.
+        public IReadOnlyList<string> StyleNames { get; set; }
+
         public bool IsStyleUnlocked(int styleIndex)
         {
             if (styleIndex < 0) return false;
             if (UnlockAllStyles) return true;
             if (styleIndex < config.stylesAtStart) return true;
+            if (StyleNames != null && styleIndex < StyleNames.Count && Array.IndexOf(Data.rewardedStyles, StyleNames[styleIndex]) >= 0) return true;
             int chapter = styleIndex - config.stylesAtStart;
             return chapter < ChapterCount && IsChapterComplete(chapter);
+        }
+
+        // Opens a locked style early (the rewarded-ad unlock); false when it is already open or unknown.
+        public bool GrantStyle(int styleIndex)
+        {
+            if (StyleNames == null || styleIndex < 0 || styleIndex >= StyleNames.Count || IsStyleUnlocked(styleIndex)) return false;
+            var names = new List<string>(Data.rewardedStyles) { StyleNames[styleIndex] };
+            Data.rewardedStyles = names.ToArray();
+            return true;
         }
 
         // The chapter whose completion opens the style, or -1 when it is open from the start.
@@ -178,6 +206,15 @@ namespace Curlaway.Core
             if (!first || !flawless || Data.hints >= config.hintCap) return false;
             Data.hints++;
             return true;
+        }
+
+        // Adds hints up to the cap and returns how many were added.
+        public int GrantHints(int count)
+        {
+            if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
+            int added = Math.Max(0, Math.Min(count, config.hintCap - Data.hints));
+            Data.hints += added;
+            return added;
         }
 
         public bool TrySpendHint()
