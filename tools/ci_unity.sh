@@ -110,11 +110,19 @@ release() {
   cp "$CURLAWAY_KEYSTORE" "$ks" && chmod 600 "$ks" || { fail "could not copy the upload key"; return 1; }
   export CURLAWAY_KEYSTORE="$ks"
 
-  unity build-release -executeMethod Curlaway.Editor.ReleaseTool.CIBuild
+  # -buildTarget Android compiles GMA's #if UNITY_ANDROID editor steps; without it they are skipped silently.
+  unity resolve-android -buildTarget Android -executeMethod Curlaway.Editor.AndroidAdsDependencies.CIResolve || {
+    fail "Android dependency resolution failed"
+    grep -E "RESOLVE|\[GoogleMobileAds\]|Exception" "$LOG_DIR/resolve-android.log" | tail -20
+    return 1
+  }
+  unity build-release -buildTarget Android -executeMethod Curlaway.Editor.ReleaseTool.CIBuild
+  local build_status=$?
+  grep -E "\[Curlaway\] (BUNDLE CHECK|RESOLVE|Build)|BUILD REFUSED|^  - " "$LOG_DIR/build-release.log"
   local aab="$PROJECT_ROOT/Build/curlaway.aab"
-  if [ ! -f "$aab" ]; then
-    fail "no bundle produced"
-    grep -E "error CS|Exception|BUILD|Build FAILED|Unable to sign" "$LOG_DIR/build-release.log" | tail -40
+  if [ "$build_status" -ne 0 ] || [ ! -f "$aab" ]; then
+    fail "no valid bundle produced (unity exit $build_status)"
+    grep -E "error CS|Exception|BUILD|Build FAILED|Unable to sign|^  - " "$LOG_DIR/build-release.log" | tail -40
     return 1
   fi
   say "built $(basename "$aab"), $(stat -c %s "$aab") bytes"
