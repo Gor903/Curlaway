@@ -23,6 +23,8 @@ namespace Curlaway.Ads
         public void ShowInterstitial(Action onClosed) => onClosed?.Invoke();
 
         // Without an ad SDK there is no consent form, so the privacy entry shows the policy itself.
+        public bool PrivacyOptionsRequired => false;
+
         public void ShowPrivacyOptions() => Application.OpenURL(AdSettings.PrivacyPolicyUrl);
     }
 }
