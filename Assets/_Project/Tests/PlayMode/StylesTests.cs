@@ -39,6 +39,23 @@ namespace Curlaway.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ChooseStyle_SwitchesTheVoice_AndPlaysAPreview()
+        {
+            yield return Boot();
+            Assert.AreSame(StyleTimbres.For("MinimalLight"), app.SoundOutput.Timbre, "The saved style's voice is loaded at start.");
+            AudioClip lightTone = app.SoundOutput.Clip(Curlaway.Audio.Sound.Tone);
+            int plays = app.SoundOutput.PlayCount;
+
+            yield return Click(app.Home.StylesButton);
+            yield return Click(app.StylesScreen.Card(1));
+
+            Assert.AreSame(StyleTimbres.For("MinimalDark"), app.SoundOutput.Timbre);
+            Assert.AreEqual(plays + 1, app.SoundOutput.PlayCount, "Choosing a style plays one note of its voice.");
+            Assert.AreEqual(Curlaway.Audio.Sound.Tone, app.SoundOutput.LastSound);
+            Assert.IsTrue(lightTone == null, "The old style's clips are released.");
+        }
+
+        [UnityTest]
         public IEnumerator LockedStyle_CannotBeChosen()
         {
             yield return Boot();
