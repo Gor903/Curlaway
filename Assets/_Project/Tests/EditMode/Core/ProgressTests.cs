@@ -154,6 +154,67 @@ namespace Curlaway.Tests.Core
         {
             Assert.Throws<ArgumentException>(() => new Progress(null, Config, new[] { 3, 0 }));
         }
+
+        [Test]
+        public void GrantHints_StopsAtTheCap()
+        {
+            Progress p = Fresh();
+            Assert.AreEqual(2, p.GrantHints(2));
+            Assert.AreEqual(5, p.Data.hints);
+            Assert.AreEqual(5, p.GrantHints(50));
+            Assert.AreEqual(10, p.Data.hints);
+            Assert.AreEqual(0, p.GrantHints(1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => p.GrantHints(-1));
+        }
+
+        [Test]
+        public void GrantStyle_OpensALockedStyleByName()
+        {
+            Progress p = Fresh();
+            p.StyleNames = new[] { "A", "B", "C", "D" };
+            Assert.IsFalse(p.IsStyleUnlocked(3));
+            Assert.IsTrue(p.GrantStyle(3));
+            Assert.IsTrue(p.IsStyleUnlocked(3));
+            Assert.IsFalse(p.IsStyleUnlocked(2), "Only the granted style opens.");
+            CollectionAssert.AreEqual(new[] { "D" }, p.Data.rewardedStyles);
+        }
+
+        [Test]
+        public void GrantStyle_RefusesOpenOrUnknownStyles()
+        {
+            Progress p = Fresh();
+            Assert.IsFalse(p.GrantStyle(3), "No names known yet.");
+            p.StyleNames = new[] { "A", "B", "C", "D" };
+            Assert.IsFalse(p.GrantStyle(0), "Open from the start.");
+            Assert.IsFalse(p.GrantStyle(9));
+            Assert.IsTrue(p.GrantStyle(2));
+            Assert.IsFalse(p.GrantStyle(2), "Already granted.");
+            Assert.AreEqual(1, p.Data.rewardedStyles.Length);
+        }
+
+        [Test]
+        public void RewardedStyle_SurvivesACatalogReorder()
+        {
+            Progress p = Fresh();
+            p.StyleNames = new[] { "A", "B", "C", "D" };
+            p.GrantStyle(3);
+            p.StyleNames = new[] { "A", "B", "D", "C" };
+            Assert.IsTrue(p.IsStyleUnlocked(2));
+            Assert.IsFalse(p.IsStyleUnlocked(3));
+        }
+
+        [Test]
+        public void Normalise_CleansRewardedStylesAndKeepsAdsRemoved()
+        {
+            var loaded = new SaveData { rewardedStyles = new[] { "Neon", null, "", "Neon", "Ocean" }, adsRemoved = true };
+            SaveData data = SaveRules.Normalise(loaded, Config, 3);
+            CollectionAssert.AreEqual(new[] { "Neon", "Ocean" }, data.rewardedStyles);
+            Assert.IsTrue(data.adsRemoved);
+
+            SaveData old = SaveRules.Normalise(new SaveData { rewardedStyles = null }, Config, 3);
+            Assert.IsNotNull(old.rewardedStyles);
+            Assert.IsFalse(old.adsRemoved);
+        }
     }
 
     public class OnboardingTests

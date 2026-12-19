@@ -98,6 +98,11 @@ namespace Curlaway.Core
             public const string NextChapter = "next_chapter";
             public const string Styles = "styles";
             public const string StyleLocked = "style_locked";
+            public const string StyleLockedOrAd = "style_locked_or_ad";
+            public const string HintAd = "hint_ad";
+            public const string ReviveAd = "revive_ad";
+            public const string RemoveAds = "remove_ads";
+            public const string AdsRemoved = "ads_removed";
         }
 
         static readonly Dictionary<string, string> English = new Dictionary<string, string>
@@ -130,6 +135,11 @@ namespace Curlaway.Core
             [Key.NextChapter] = ">",
             [Key.Styles] = "Styles",
             [Key.StyleLocked] = "Clear chapter {0}",
+            [Key.StyleLockedOrAd] = "Clear chapter {0}\nor watch an ad",
+            [Key.HintAd] = "Hint: ad",
+            [Key.ReviveAd] = "Watch ad: +{0} life",
+            [Key.RemoveAds] = "Remove ads {0}",
+            [Key.AdsRemoved] = "Ads removed",
         };
 
         static readonly Dictionary<string, string> Russian = new Dictionary<string, string>
@@ -162,6 +172,11 @@ namespace Curlaway.Core
             [Key.NextChapter] = ">",
             [Key.Styles] = "Стили",
             [Key.StyleLocked] = "Пройдите главу {0}",
+            [Key.StyleLockedOrAd] = "Пройдите главу {0}\nили посмотрите рекламу",
+            [Key.HintAd] = "Подсказка: реклама",
+            [Key.ReviveAd] = "Реклама: +{0} жизнь",
+            [Key.RemoveAds] = "Убрать рекламу {0}",
+            [Key.AdsRemoved] = "Реклама отключена",
         };
     }
 }

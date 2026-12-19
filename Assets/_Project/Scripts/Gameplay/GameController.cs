@@ -18,6 +18,9 @@ namespace Curlaway.Gameplay
         Progress progress;
         bool hintUsed;
         bool clearRecorded;
+        bool advancing;
+        bool hintAdOffered;
+        bool reviveAdOffered;
         int startLines;
         readonly DoubleTap doubleTap = new DoubleTap();
 
@@ -37,6 +40,14 @@ namespace Curlaway.Gameplay
         // Lines removed before this one, lines the level started with, and whether this is the last.
         public event Action<int, int, bool> LineRemoved;
         public event Action LineBlocked;
+        // Index of the level just cleared, once per attempt.
+        public event Action<int> LevelCleared;
+        // The player asked for a rewarded ad; the app shows it and calls GrantAdHints or ReviveFromAd.
+        public event Action HintAdRequested;
+        public event Action ReviveAdRequested;
+
+        // Runs between Next and the next level with the step that moves on; the app slots an interstitial in here.
+        public Action<Action> BeforeNext { get; set; }
 
         void Awake()
         {
@@ -46,6 +57,7 @@ namespace Curlaway.Gameplay
             hud.HintPressed += ShowHint;
             hud.NextPressed += Next;
             hud.RetryPressed += Retry;
+            hud.RevivePressed += RequestRevive;
         }
 
         void OnDestroy()
@@ -60,6 +72,7 @@ namespace Curlaway.Gameplay
             hud.HintPressed -= ShowHint;
             hud.NextPressed -= Next;
             hud.RetryPressed -= Retry;
+            hud.RevivePressed -= RequestRevive;
         }
 
         // Editor-only test board shown in place of whichever level is opened; set from the Dev menu, never in builds.
@@ -72,6 +85,7 @@ namespace Curlaway.Gameplay
             LevelIndex = index;
             hintUsed = false;
             clearRecorded = false;
+            advancing = false;
             HintEarned = false;
 
             LevelRef at = progress.Locate(index);
@@ -81,10 +95,23 @@ namespace Curlaway.Gameplay
             ShowSession();
         }
 
+        // A second press while an ad is up must not skip a level.
         public void Next()
         {
+            if (advancing) return;
+            advancing = true;
+            if (BeforeNext != null) BeforeNext(Advance);
+            else Advance();
+        }
+
+        void Advance()
+        {
             if (LevelIndex + 1 < progress.LevelCount) Begin(levelSet, progress, LevelIndex + 1);
-            else HomeRequested?.Invoke();
+            else
+            {
+                advancing = false;
+                HomeRequested?.Invoke();
+            }
         }
 
         public void Retry()
@@ -96,13 +123,63 @@ namespace Curlaway.Gameplay
         public void ShowHint()
         {
             if (Session.State != SessionState.Playing) return;
+            if (progress.Data.hints <= 0)
+            {
+                if (hintAdOffered) HintAdRequested?.Invoke();
+                return;
+            }
             int id = Session.Hint();
             if (id == Board.Empty || !progress.TrySpendHint()) return;
             view.Hint(id);
             hintUsed = true;
-            hud.SetHints(progress.Data.hints);
+            RefreshHints();
             RefreshPointer();
             ProgressChanged?.Invoke();
+        }
+
+        // The reward for a watched hint ad: the hints are added and the first is shown at once.
+        public void GrantAdHints(int count)
+        {
+            progress.GrantHints(count);
+            RefreshHints();
+            ProgressChanged?.Invoke();
+            ShowHint();
+        }
+
+        // The reward for a watched extra-life ad: the lost attempt carries on from the same board.
+        public bool ReviveFromAd(int lives)
+        {
+            if (!Session.Revive(lives)) return false;
+            hud.SetLives(Session.Lives);
+            SetOverlays(false, false);
+            RefreshPointer();
+            return true;
+        }
+
+        // Which rewarded offers have an ad loaded right now; the buttons follow.
+        public void SetAdOffers(bool hint, bool revive)
+        {
+            hintAdOffered = hint;
+            reviveAdOffered = revive;
+            if (Session == null) return;
+            RefreshHints();
+            if (IsLoseShown) hud.ShowLose(true, ReviveLives());
+        }
+
+        void RequestRevive()
+        {
+            if (IsLoseShown && ReviveLives() > 0) ReviveAdRequested?.Invoke();
+        }
+
+        int ReviveLives()
+        {
+            bool offered = reviveAdOffered && Session.Revives < config.ads.revivesPerAttempt;
+            return offered ? config.ads.livesPerAd : 0;
+        }
+
+        void RefreshHints()
+        {
+            hud.SetHints(progress.Data.hints, hintAdOffered);
         }
 
         void RequestHome()
@@ -117,7 +194,7 @@ namespace Curlaway.Gameplay
             boardCamera.Fit(Session.Board.Width, Session.Board.Height);
             hud.SetLevel(LevelIndex + 1);
             hud.SetLives(Session.Lives);
-            hud.SetHints(progress.Data.hints);
+            RefreshHints();
             SetOverlays(false, false);
             RefreshPointer();
         }
@@ -127,7 +204,7 @@ namespace Curlaway.Gameplay
             IsWinShown = win;
             IsLoseShown = lose;
             hud.ShowWin(win, HintEarned);
-            hud.ShowLose(lose);
+            hud.ShowLose(lose, lose ? ReviveLives() : 0);
             input.enabled = !win && !lose;
         }
 
@@ -181,8 +258,9 @@ namespace Curlaway.Gameplay
         {
             clearRecorded = true;
             HintEarned = progress.RecordClear(LevelIndex, !Session.LostLifeThisAttempt);
-            hud.SetHints(progress.Data.hints);
+            RefreshHints();
             ProgressChanged?.Invoke();
+            LevelCleared?.Invoke(LevelIndex);
         }
 
         // The overlay waits for the last animation so the win or the final nudge is seen first.
