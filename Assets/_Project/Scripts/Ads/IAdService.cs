@@ -27,6 +27,9 @@ namespace Curlaway.Ads
         // onClosed runs once, after the ad closes or fails, so the game always moves on.
         void ShowInterstitial(Action onClosed);
 
+        // True only where the consent rules require a way back to the consent choices (EEA, UK and the like).
+        bool PrivacyOptionsRequired { get; }
+
         void ShowPrivacyOptions();
     }
 }
