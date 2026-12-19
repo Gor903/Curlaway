@@ -29,6 +29,13 @@ namespace Curlaway.Audio
             output.Play(Sound.Tone, pitch, config.toneVolume);
         }
 
+        // One mid-scale note, so a newly chosen style is heard as well as seen.
+        public void Preview()
+        {
+            if (!soundOn()) return;
+            output.Play(Sound.Tone, 1f, config.toneVolume);
+        }
+
         public void Blocked()
         {
             if (!soundOn()) return;
