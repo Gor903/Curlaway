@@ -196,6 +196,8 @@ namespace Curlaway.Editor
             camera.backgroundColor = style.Background;
             // 4x MSAA from the URP asset smooths the thin lines' and chevrons' edges.
             camera.allowMSAA = true;
+            // A 2D unlit board needs no HDR, and LDR targets are cheaper on phones.
+            camera.allowHDR = false;
             camera.transform.position = new Vector3(0f, 0f, CameraDepth);
             camera.transform.rotation = Quaternion.identity;
             return camera;
