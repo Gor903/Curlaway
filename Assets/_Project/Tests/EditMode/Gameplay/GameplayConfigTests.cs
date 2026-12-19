@@ -67,6 +67,19 @@ namespace Curlaway.Tests.Gameplay
             Assert.AreEqual(2f, config.lastSlideSlowdown, 1e-6f);
         }
 
+        // The ad pacing promised to the player: nothing before level 10, then at most one interstitial every 4 levels and 3 minutes.
+        [Test]
+        public void ShippedAsset_HasGentleAdPacing()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Config/Gameplay.asset");
+            Assert.AreEqual(10, config.ads.interstitialAfterLevel);
+            Assert.AreEqual(4, config.ads.levelsBetweenInterstitials);
+            Assert.AreEqual(180f, config.ads.secondsBetweenAds, 1e-6f);
+            Assert.AreEqual(2, config.ads.hintsPerAd);
+            Assert.AreEqual(1, config.ads.livesPerAd);
+            Assert.AreEqual(1, config.ads.revivesPerAttempt);
+        }
+
         [Test]
         public void BuiltinFont_HasCyrillic()
         {

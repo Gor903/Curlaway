@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Curlaway.Ads;
 using Curlaway.App;
 using Curlaway.Core;
 using Curlaway.Gameplay;
@@ -44,6 +45,8 @@ namespace Curlaway.Tests.PlayMode
             if (tweakedConfig != null) tweakedConfig.maxTapSeconds = savedMaxTapSeconds;
             AppController.SavePathOverride = null;
             AppController.HapticsDriverOverride = null;
+            AppController.AdServiceOverride = null;
+            AppController.PurchaseServiceOverride = null;
             if (saveDir != null && Directory.Exists(saveDir)) Directory.Delete(saveDir, true);
             Strings.SelectLanguage(Strings.Lang_English);
             base.TearDown();
@@ -57,6 +60,9 @@ namespace Curlaway.Tests.PlayMode
             saveDir = Path.Combine(Application.temporaryCachePath, TestSaveFolder, Guid.NewGuid().ToString("N"));
             savePath = Path.Combine(saveDir, TestSaveFile);
             AppController.SavePathOverride = savePath;
+            // No ads and no store unless a test brings its own, so the older flows see the game as it was.
+            AppController.AdServiceOverride ??= new NullAdService();
+            AppController.PurchaseServiceOverride ??= new NullPurchaseService();
             if (cleared > 0 || hints >= 0) Seed(cleared, hints);
             if (withTouchscreen) touch = InputSystem.AddDevice<Touchscreen>();
 

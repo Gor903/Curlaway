@@ -18,6 +18,13 @@ MonoBehaviour:
     startingHints: 3
     hintCap: 10
     stylesAtStart: 2
+  ads:
+    interstitialAfterLevel: 10
+    levelsBetweenInterstitials: 4
+    secondsBetweenAds: 180
+    hintsPerAd: 2
+    livesPerAd: 1
+    revivesPerAttempt: 1
   hitRadius: 0.6
   arcSegments: 8
   lineWidthMin: 0.05
