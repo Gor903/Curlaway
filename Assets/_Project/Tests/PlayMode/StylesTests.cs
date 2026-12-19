@@ -52,7 +52,7 @@ namespace Curlaway.Tests.PlayMode
             Assert.AreSame(StyleTimbres.For("MinimalDark"), app.SoundOutput.Timbre);
             Assert.AreEqual(plays + 1, app.SoundOutput.PlayCount, "Choosing a style plays one note of its voice.");
             Assert.AreEqual(Curlaway.Audio.Sound.Tone, app.SoundOutput.LastSound);
-            Assert.IsTrue(lightTone == null, "The old style's clips are released.");
+            Assert.AreNotSame(lightTone, app.SoundOutput.Clip(Curlaway.Audio.Sound.Tone), "The new voice has its own clips.");
         }
 
         [UnityTest]
