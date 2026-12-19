@@ -33,6 +33,9 @@ namespace Curlaway.Ads
             onClosed?.Invoke();
         }
 
+        // Off by default, like most regions; tests turn it on to stand in for a consent region.
+        public bool PrivacyOptionsRequired { get; set; }
+
         public void ShowPrivacyOptions() => Application.OpenURL(AdSettings.PrivacyPolicyUrl);
     }
 }

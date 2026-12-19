@@ -202,6 +202,7 @@ namespace Curlaway.App
         {
             game.SetAdOffers(Ads.IsRewardedReady(RewardedPlacement.Hint), Ads.IsRewardedReady(RewardedPlacement.ExtraLife));
             if (router.Current == ScreenId.Styles) RefreshStyles();
+            RefreshStoreOffer();
         }
 
         void OnRemoveAdsOwned()
@@ -229,7 +230,7 @@ namespace Curlaway.App
 
         void ShowSettingsValues()
         {
-            settings.Show(Progress.Data, Store.CanBuy, Store.RemoveAdsPrice);
+            settings.Show(Progress.Data, Store.CanBuy, Store.RemoveAdsPrice, Ads.PrivacyOptionsRequired);
         }
 
         void Update()

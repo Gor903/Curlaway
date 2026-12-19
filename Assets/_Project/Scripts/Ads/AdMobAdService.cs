@@ -25,12 +25,17 @@ namespace Curlaway.Ads
 
             ConsentInformation.Update(new ConsentRequestParameters(), updateError => OnMain(() =>
             {
+                ReadinessChanged?.Invoke();
                 if (updateError != null)
                 {
                     StartIfAllowed();
                     return;
                 }
-                ConsentForm.LoadAndShowConsentFormIfRequired(_ => OnMain(StartIfAllowed));
+                ConsentForm.LoadAndShowConsentFormIfRequired(_ => OnMain(() =>
+                {
+                    StartIfAllowed();
+                    ReadinessChanged?.Invoke();
+                }));
             }));
 
             // Consent given in an earlier session already allows requests, so ads need not wait for the round-trip.
@@ -145,6 +150,9 @@ namespace Curlaway.Ads
             ad.OnAdFullScreenContentFailed += _ => OnMain(Finish);
             ad.Show();
         }
+
+        public bool PrivacyOptionsRequired =>
+            ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
 
         public void ShowPrivacyOptions()
         {
