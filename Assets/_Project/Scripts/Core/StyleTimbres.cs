@@ -24,8 +24,8 @@ namespace Curlaway.Core
             ["Neon"] = new Timbre { harmonics = new[] { 1f, 0.5f, 0.33f, 0.25f, 0.2f, 0.17f, 0.14f }, damping = 0.8f, attackScale = 2f, decayScale = 1.1f },
             // Warm pluck: rich at first, then only the fundamental.
             ["Ember"] = new Timbre { harmonics = new[] { 1f, 0.7f, 0.45f, 0.3f, 0.2f, 0.1f }, damping = 5f, noise = 0.1f, noiseSeconds = 0.003f, decayScale = 1.3f },
-            // Chip: a near-square wave at 4 bits.
-            ["Crt"] = new Timbre { square = 0.6f, bits = 4, decayScale = 0.8f },
+            // Old console triangle: odd partials only, hollow and soft, a hint of 8-bit grit.
+            ["Crt"] = new Timbre { harmonics = new[] { 1f, 0f, 0.11f, 0f, 0.04f, 0f, 0.02f }, damping = 0.5f, square = 0.08f, bits = 8, decayScale = 0.9f },
         };
 
         public static IEnumerable<string> Names => ByName.Keys;
