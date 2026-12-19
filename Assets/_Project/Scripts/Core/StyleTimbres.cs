@@ -9,7 +9,7 @@ namespace Curlaway.Core
         static readonly Dictionary<string, Timbre> ByName = new Dictionary<string, Timbre>(StringComparer.Ordinal)
         {
             // A clean sine.
-            ["MinimalLight"] = new Timbre(),
+            ["MinimalLight"] = Timbre.Sine,
             // Felt: a slower, rounder onset with a touch of the octave.
             ["MinimalDark"] = new Timbre { harmonics = new[] { 1f, 0.2f }, damping = 3f, attackScale = 3f, decayScale = 1.2f },
             // Koto: a bright pluck that mellows, with a little string noise.
