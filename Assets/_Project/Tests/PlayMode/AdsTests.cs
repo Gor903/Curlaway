@@ -54,6 +54,8 @@ namespace Curlaway.Tests.PlayMode
             var hud = Object.FindAnyObjectByType<Hud>();
             Assert.IsTrue(hud.ReviveButton.gameObject.activeInHierarchy);
             yield return Click(hud.ReviveButton);
+            // Board input comes back on with the revive and waits for a frame with no finger down, as after any overlay.
+            yield return null;
 
             Assert.AreEqual(SessionState.Playing, controller.Session.State);
             Assert.AreEqual(controller.Config.ads.livesPerAd, controller.Session.Lives);
