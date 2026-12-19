@@ -61,8 +61,6 @@ namespace Curlaway.Tests.PlayMode
             Assert.AreEqual(controller.Config.ads.livesPerAd, controller.Session.Lives);
             Assert.IsFalse(controller.Session.Board.HasLine(removed), "Revive must not reset the board.");
             Assert.IsFalse(controller.IsLoseShown);
-            // The re-enabled gesture input ignores touches until it has seen a frame with no finger down.
-            yield return null;
 
             for (int i = 0; i < controller.Config.ads.livesPerAd; i++) yield return Tap(at);
             yield return WaitFor(() => controller.IsLoseShown, "the second lose overlay");
