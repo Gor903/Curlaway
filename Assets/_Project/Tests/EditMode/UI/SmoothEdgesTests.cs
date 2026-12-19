@@ -19,5 +19,20 @@ namespace Curlaway.Tests.UI
             }
             Assert.Greater(checkedLevels, 0, "No quality level uses a URP asset.");
         }
+
+        // The board is unlit 2D with no post effects, so an HDR target only costs phone memory and bandwidth.
+        [Test]
+        public void PipelineRendersWithoutHdr()
+        {
+            int checkedLevels = 0;
+            for (int i = 0; i < QualitySettings.count; i++)
+            {
+                var level = QualitySettings.GetRenderPipelineAssetAt(i) as UniversalRenderPipelineAsset;
+                if (level == null) continue;
+                Assert.IsFalse(level.supportsHDR, "HDR is on in " + QualitySettings.names[i]);
+                checkedLevels++;
+            }
+            Assert.Greater(checkedLevels, 0, "No quality level uses a URP asset.");
+        }
     }
 }

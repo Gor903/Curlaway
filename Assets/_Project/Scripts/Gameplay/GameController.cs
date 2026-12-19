@@ -62,6 +62,9 @@ namespace Curlaway.Gameplay
             hud.RetryPressed -= Retry;
         }
 
+        // Editor-only test board shown in place of whichever level is opened; set from the Dev menu, never in builds.
+        public static LevelData DevLevelOverride { get; set; }
+
         public void Begin(LevelSet set, Progress current, int index)
         {
             levelSet = set;
@@ -74,7 +77,7 @@ namespace Curlaway.Gameplay
             LevelRef at = progress.Locate(index);
             ChapterLevels chapter = levelSet.chapters[at.Chapter];
             Lesson = at.Level < chapter.lessons.Length ? chapter.lessons[at.Level] : Lesson.None;
-            Session = new GameSession(chapter.levels[at.Level], config.rules);
+            Session = new GameSession(DevLevelOverride ?? chapter.levels[at.Level], config.rules);
             ShowSession();
         }
 
