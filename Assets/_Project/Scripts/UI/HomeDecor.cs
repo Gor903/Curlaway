@@ -9,6 +9,8 @@ namespace Curlaway.UI
 {
     // The Home screen's decoration as one UI mesh: faint lines entering from the screen edges, drifting in and out,
     // and a small knot above the title that clears itself one line at a time and fills again.
+    // This uGUI's Graphic no longer adds a CanvasRenderer by itself, and without one nothing is drawn.
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class HomeDecor : MaskableGraphic
     {
         // The knot's box, as fractions of this rect: above the title, between the edge lines.

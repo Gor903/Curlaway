@@ -89,7 +89,7 @@ namespace Curlaway.UI
         void EnsureDecor()
         {
             if (decor != null) return;
-            var holder = new GameObject("Decor", typeof(RectTransform));
+            var holder = new GameObject("Decor", typeof(RectTransform), typeof(CanvasRenderer));
             Stretch((RectTransform)holder.transform, Vector2.zero, Vector2.one);
             holder.transform.SetAsFirstSibling();
             decor = holder.AddComponent<HomeDecor>();
