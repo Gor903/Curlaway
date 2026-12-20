@@ -67,6 +67,20 @@ namespace Curlaway.Tests.Gameplay
             Assert.AreEqual(2f, config.lastSlideSlowdown, 1e-6f);
         }
 
+        [Test]
+        public void Defaults_TargetFrameRateIs60()
+        {
+            Assert.AreEqual(60, Make().targetFrameRate);
+        }
+
+        // Without an explicit target Unity's Android default is 30, and Samsung's 30 Hz game lock leaves no headroom.
+        [Test]
+        public void ShippedAsset_TargetFrameRateIs60()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Config/Gameplay.asset");
+            Assert.AreEqual(60, config.targetFrameRate);
+        }
+
         // The ad pacing promised to the player: nothing before level 10, then at most one interstitial every 4 levels and 3 minutes.
         [Test]
         public void ShippedAsset_HasGentleAdPacing()
