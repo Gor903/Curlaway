@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Curlaway.Core;
 using Curlaway.Gameplay;
 using Curlaway.Themes;
@@ -6,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Curlaway.UI
 {
-    // A sample board drawn in one style, as a UI mesh; it mirrors the line look closely enough to choose by, with no caps.
+    // A sample board drawn in one style, as a UI mesh; it mirrors the line look closely enough to choose by, with mitred joins and no caps.
     public sealed class StylePreview : MaskableGraphic
     {
         StyleAsset style;
@@ -32,20 +33,23 @@ namespace Curlaway.UI
             float halfBody = config.ClampLineWidth(style.lineWidth) * scale * 0.5f;
             float halfOutline = halfBody + config.arrowOutlineWidth * scale;
             var chevron = new Vec2[3];
+            var points = new List<Vector2>();
+            var arrow = new List<Vector2>(3);
 
             foreach (Line line in board.Lines)
             {
                 Polyline path = LineShape.Build(line, Mathf.Max(1, style.arcSegments), config.HeadStraight);
                 float headLength = Mathf.Min(config.HeadStraight, path.Length);
                 Chevron.Build(path.PointAt(path.Length), line.HeadDirection, headLength, config.arrowSize * 0.5f, chevron);
-                Vector2 wingA = Place(chevron[0], origin, scale), tip = Place(chevron[1], origin, scale), wingB = Place(chevron[2], origin, scale);
 
-                AddSegment(vh, wingA, tip, halfOutline, style.Outline);
-                AddSegment(vh, tip, wingB, halfOutline, style.Outline);
-                for (int i = 1; i < path.Points.Count; i++)
-                    AddSegment(vh, Place(path.Points[i - 1], origin, scale), Place(path.Points[i], origin, scale), halfBody, style.Accent(line.Id));
-                AddSegment(vh, wingA, tip, halfBody, style.Foreground);
-                AddSegment(vh, tip, wingB, halfBody, style.Foreground);
+                arrow.Clear();
+                for (int i = 0; i < 3; i++) arrow.Add(Place(chevron[i], origin, scale));
+                AddStrip(vh, arrow, halfOutline, style.Outline);
+
+                points.Clear();
+                foreach (Vec2 p in path.Points) points.Add(Place(p, origin, scale));
+                AddStrip(vh, points, halfBody, style.Accent(line.Id));
+                AddStrip(vh, arrow, halfBody, style.Foreground);
             }
         }
 
@@ -54,19 +58,35 @@ namespace Curlaway.UI
             return origin + new Vector2(p.X, p.Y) * scale;
         }
 
-        void AddSegment(VertexHelper vh, Vector2 a, Vector2 b, float half, Color c)
+        // Longest a mitred corner may reach, in half widths: the chevron's point is the sharpest turn drawn and stays under it.
+        const float MiterLimit = 2.2f;
+
+        // One strip through every point with mitred joins, so curves have no notch outside a bend and no overlap inside it.
+        void AddStrip(VertexHelper vh, List<Vector2> points, float half, Color c)
         {
-            Vector2 dir = (b - a).normalized;
-            if (dir == Vector2.zero) return;
-            Vector2 side = new Vector2(-dir.y, dir.x) * half;
-            int start = vh.currentVertCount;
+            if (points.Count < 2) return;
             Color32 color = Faded(c);
-            vh.AddVert(a - side, color, Vector2.zero);
-            vh.AddVert(a + side, color, Vector2.zero);
-            vh.AddVert(b + side, color, Vector2.zero);
-            vh.AddVert(b - side, color, Vector2.zero);
-            vh.AddTriangle(start, start + 1, start + 2);
-            vh.AddTriangle(start, start + 2, start + 3);
+            int start = vh.currentVertCount;
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector2 before = i > 0 ? (points[i] - points[i - 1]).normalized : (points[1] - points[0]).normalized;
+                Vector2 after = i + 1 < points.Count ? (points[i + 1] - points[i]).normalized : before;
+                if (before == Vector2.zero) before = after;
+                if (after == Vector2.zero) after = before;
+                Vector2 n1 = new Vector2(-before.y, before.x), n2 = new Vector2(-after.y, after.x);
+                Vector2 miter = (n1 + n2).normalized;
+                if (miter == Vector2.zero) miter = n1;
+                float cos = Vector2.Dot(miter, n1);
+                float reach = half / Mathf.Max(cos, 1f / MiterLimit);
+                vh.AddVert(points[i] - miter * reach, color, Vector2.zero);
+                vh.AddVert(points[i] + miter * reach, color, Vector2.zero);
+            }
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                int a = start + i * 2;
+                vh.AddTriangle(a, a + 1, a + 3);
+                vh.AddTriangle(a, a + 3, a + 2);
+            }
         }
 
         Color Faded(Color c)
