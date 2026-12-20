@@ -56,6 +56,10 @@ namespace Curlaway.Gameplay
         // Global level index of the board the Styles screen draws on every card.
         public int styleSampleLevel;
 
+        [Header("Frame rate")]
+        // Applied at boot with vSync off; Unity's Android default without it is 30.
+        public int targetFrameRate;
+
         // The stretch before each tip kept straight, so the arrowhead drawn over it points the way the line leaves.
         public float HeadStraight => Mathf.Clamp(arrowLength, 0f, LineShape.MaxHeadStraight);
 
@@ -127,6 +131,7 @@ namespace Curlaway.Gameplay
             maxTapSeconds = 0.5f;
             doubleTapSeconds = 0.3f;
             styleSampleLevel = 3;
+            targetFrameRate = 60;
         }
 
         public void ApplyDefaults()
