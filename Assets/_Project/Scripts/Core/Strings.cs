@@ -93,7 +93,6 @@ namespace Curlaway.Core
             public const string LanguageEnglish = "language_english";
             public const string LanguageRussian = "language_russian";
             public const string Privacy = "privacy";
-            public const string Credits = "credits";
             public const string PrevChapter = "prev_chapter";
             public const string NextChapter = "next_chapter";
             public const string Styles = "styles";
@@ -130,7 +129,6 @@ namespace Curlaway.Core
             [Key.LanguageEnglish] = "English",
             [Key.LanguageRussian] = "Русский",
             [Key.Privacy] = "Privacy policy",
-            [Key.Credits] = "Credits",
             [Key.PrevChapter] = "<",
             [Key.NextChapter] = ">",
             [Key.Styles] = "Styles",
@@ -167,7 +165,6 @@ namespace Curlaway.Core
             [Key.LanguageEnglish] = "English",
             [Key.LanguageRussian] = "Русский",
             [Key.Privacy] = "Политика конфиденциальности",
-            [Key.Credits] = "Авторы",
             [Key.PrevChapter] = "<",
             [Key.NextChapter] = ">",
             [Key.Styles] = "Стили",
