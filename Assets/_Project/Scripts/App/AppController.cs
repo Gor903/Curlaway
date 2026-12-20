@@ -118,7 +118,7 @@ namespace Curlaway.App
             StyleIndex = StyleChoice.Resolve(styleCatalog.Names(), Progress.Data.chosenStyle, Progress.IsStyleUnlocked);
             ApplyStyle();
 
-            router.Show(ScreenId.Home);
+            GoHome();
         }
 
         void OnDestroy()
@@ -286,6 +286,7 @@ namespace Curlaway.App
 
         public void GoHome()
         {
+            home.ShowNextLevel(Progress.NextLevel);
             router.Show(ScreenId.Home);
         }
 
@@ -323,6 +324,7 @@ namespace Curlaway.App
             StyleAsset style = styleCatalog[StyleIndex];
             styleApplier.Apply(style);
             game.View.SetStyle(style);
+            home.ShowStyle(style, config);
             soundOutput.SetTimbre(StyleTimbres.For(style.Name));
         }
 
