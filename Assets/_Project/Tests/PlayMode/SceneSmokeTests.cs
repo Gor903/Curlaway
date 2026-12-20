@@ -42,5 +42,28 @@ namespace Curlaway.Tests.PlayMode
             Assert.AreEqual(GameScene, SceneManager.GetActiveScene().name);
             Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<Camera>(), "Game scene has no camera.");
         }
+
+        [UnityTest]
+        public IEnumerator GameScene_SetsTargetFrameRate_WithoutVSync()
+        {
+            int savedRate = Application.targetFrameRate;
+            int savedVSync = QualitySettings.vSyncCount;
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 1;
+            try
+            {
+                SceneManager.LoadScene(GameScene);
+                yield return null;
+                yield return null;
+
+                Assert.AreEqual(60, Application.targetFrameRate);
+                Assert.AreEqual(0, QualitySettings.vSyncCount);
+            }
+            finally
+            {
+                Application.targetFrameRate = savedRate;
+                QualitySettings.vSyncCount = savedVSync;
+            }
+        }
     }
 }
