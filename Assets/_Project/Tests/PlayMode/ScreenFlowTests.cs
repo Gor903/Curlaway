@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using Curlaway.App;
 using Curlaway.Core;
 using Curlaway.Gameplay;
@@ -25,6 +26,49 @@ namespace Curlaway.Tests.PlayMode
 
             Assert.AreEqual(ScreenId.Game, app.Router.Current);
             Assert.AreEqual(3, controller.LevelIndex);
+        }
+
+        [UnityTest]
+        public IEnumerator Home_ShowsTitleNextLevelAndALivingKnot()
+        {
+            yield return Boot(cleared: 3);
+
+            Assert.AreEqual(Application.productName, app.Home.Title.text);
+            Assert.AreEqual(Strings.Get(Strings.Key.LevelNumber, 4), app.Home.LevelLabel.text);
+            HomeKnot knot = app.Home.Decor.Knot;
+            Assert.Greater(knot.Board.LineCount, 0);
+            yield return WaitFor(() => knot.SlidingId != Board.Empty, "a line to slide out of the Home knot");
+
+            Strings.SelectLanguage(Strings.Lang_Russian);
+            Assert.AreEqual(Strings.Get(Strings.Key.LevelNumber, 4), app.Home.LevelLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Home_DecorBuildsAVisibleMesh()
+        {
+            yield return Boot();
+            yield return null;
+
+            HomeDecor decor = app.Home.Decor;
+            Assert.IsTrue(decor.isActiveAndEnabled, "Decor is not active.");
+            Assert.IsNotNull(decor.canvas, "Decor is not under a canvas.");
+            Assert.IsFalse(decor.canvasRenderer.cull, "Decor is culled.");
+            Rect rect = decor.rectTransform.rect;
+            Assert.Greater(rect.width, 0f);
+            Assert.Greater(rect.height, 0f);
+
+            var vh = new VertexHelper();
+            typeof(HomeDecor).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(VertexHelper) }, null)
+                .Invoke(decor, new object[] { vh });
+            Assert.Greater(vh.currentVertCount, 0, "Decor made no vertices.");
+            var vertex = new UIVertex();
+            int inside = 0;
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref vertex, i);
+                if (rect.Contains(new Vector2(vertex.position.x, vertex.position.y)) && vertex.color.a > 0) inside++;
+            }
+            Assert.Greater(inside, 0, "No decor vertex is on screen with any opacity.");
         }
 
         [UnityTest]
