@@ -73,6 +73,7 @@ namespace Curlaway.Core
             public const string Play = "play";
             public const string Levels = "levels";
             public const string Settings = "settings";
+            public const string Quit = "quit";
             public const string Back = "back";
             public const string Chapter = "chapter";
             public const string LevelNumber = "level_number";
@@ -93,7 +94,6 @@ namespace Curlaway.Core
             public const string LanguageEnglish = "language_english";
             public const string LanguageRussian = "language_russian";
             public const string Privacy = "privacy";
-            public const string Credits = "credits";
             public const string PrevChapter = "prev_chapter";
             public const string NextChapter = "next_chapter";
             public const string Styles = "styles";
@@ -110,6 +110,7 @@ namespace Curlaway.Core
             [Key.Play] = "Play",
             [Key.Levels] = "Levels",
             [Key.Settings] = "Settings",
+            [Key.Quit] = "Quit game",
             [Key.Back] = "Back",
             [Key.Chapter] = "Chapter {0}",
             [Key.LevelNumber] = "Level {0}",
@@ -130,7 +131,6 @@ namespace Curlaway.Core
             [Key.LanguageEnglish] = "English",
             [Key.LanguageRussian] = "Русский",
             [Key.Privacy] = "Privacy policy",
-            [Key.Credits] = "Credits",
             [Key.PrevChapter] = "<",
             [Key.NextChapter] = ">",
             [Key.Styles] = "Styles",
@@ -147,6 +147,7 @@ namespace Curlaway.Core
             [Key.Play] = "Играть",
             [Key.Levels] = "Уровни",
             [Key.Settings] = "Настройки",
+            [Key.Quit] = "Выйти из игры",
             [Key.Back] = "Назад",
             [Key.Chapter] = "Глава {0}",
             [Key.LevelNumber] = "Уровень {0}",
@@ -167,7 +168,6 @@ namespace Curlaway.Core
             [Key.LanguageEnglish] = "English",
             [Key.LanguageRussian] = "Русский",
             [Key.Privacy] = "Политика конфиденциальности",
-            [Key.Credits] = "Авторы",
             [Key.PrevChapter] = "<",
             [Key.NextChapter] = ">",
             [Key.Styles] = "Стили",

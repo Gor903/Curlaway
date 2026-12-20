@@ -264,6 +264,7 @@ namespace Curlaway.Editor
             Set(home, "levelsButton", ButtonWith("LevelsButton", screen, font, Strings.Key.Levels, style, ButtonFontSize, new Vector2(0.2f, 0.4f), new Vector2(0.8f, 0.48f)));
             Set(home, "stylesButton", ButtonWith("StylesButton", screen, font, Strings.Key.Styles, style, ButtonFontSize, new Vector2(0.2f, 0.3f), new Vector2(0.8f, 0.38f)));
             Set(home, "settingsButton", ButtonWith("SettingsButton", screen, font, Strings.Key.Settings, style, ButtonFontSize, new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.28f)));
+            Set(home, "quitButton", ButtonWith("QuitButton", screen, font, Strings.Key.Quit, style, ButtonFontSize, new Vector2(0.2f, 0.1f), new Vector2(0.8f, 0.18f)));
             return home;
         }
 
@@ -362,10 +363,9 @@ namespace Curlaway.Editor
             Button sound = ButtonWith("SoundButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.74f), new Vector2(0.85f, 0.82f));
             Button haptics = ButtonWith("HapticsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.64f), new Vector2(0.85f, 0.72f));
             Button language = ButtonWith("LanguageButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
-            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
-            Button credits = ButtonWith("CreditsButton", screen, font, Strings.Key.Credits, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
-            Button removeAds = ButtonWith("RemoveAdsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.24f), new Vector2(0.85f, 0.32f));
-            credits.interactable = false;
+            Button removeAds = ButtonWith("RemoveAdsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
+            // Last in the column: it shows only in ad consent regions, so hiding it leaves no gap.
+            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
             Set(settings, "soundButton", sound);
             Set(settings, "soundLabel", sound.GetComponentInChildren<Text>());
             Set(settings, "hapticsButton", haptics);
@@ -373,7 +373,6 @@ namespace Curlaway.Editor
             Set(settings, "languageButton", language);
             Set(settings, "languageLabel", language.GetComponentInChildren<Text>());
             Set(settings, "privacyButton", privacy);
-            Set(settings, "creditsButton", credits);
             Set(settings, "removeAdsButton", removeAds);
             Set(settings, "removeAdsLabel", removeAds.GetComponentInChildren<Text>());
             Set(settings, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.08f), new Vector2(0.75f, 0.16f)));

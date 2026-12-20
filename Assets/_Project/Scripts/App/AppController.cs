@@ -96,6 +96,7 @@ namespace Curlaway.App
             home.LevelsPressed += OpenLevels;
             home.StylesPressed += OpenStyles;
             home.SettingsPressed += OpenSettings;
+            home.QuitPressed += Quit;
             levelsScreen.LevelPressed += OnLevelPressed;
             levelsScreen.BackPressed += GoHome;
             stylesScreen.StylePressed += OnStylePressed;
@@ -291,8 +292,17 @@ namespace Curlaway.App
         // Android Back arrives as Escape; Home is the root, so Back there leaves the app.
         public void Back()
         {
-            if (router.Current == ScreenId.Home) Application.Quit();
+            if (router.Current == ScreenId.Home) Quit();
             else GoHome();
+        }
+
+        // Tests swap this out: Application.Quit does nothing in the editor, so they could not see it.
+        public System.Action QuitApp { get; set; } = Application.Quit;
+
+        public void Quit()
+        {
+            SaveNow();
+            QuitApp();
         }
 
         void OnLineBlocked()
