@@ -15,7 +15,6 @@ namespace Curlaway.UI
         [SerializeField] Button languageButton;
         [SerializeField] Text languageLabel;
         [SerializeField] Button privacyButton;
-        [SerializeField] Button creditsButton;
         [SerializeField] Button removeAdsButton;
         [SerializeField] Text removeAdsLabel;
         [SerializeField] Button backButton;
