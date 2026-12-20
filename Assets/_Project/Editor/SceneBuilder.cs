@@ -264,6 +264,7 @@ namespace Curlaway.Editor
             Set(home, "levelsButton", ButtonWith("LevelsButton", screen, font, Strings.Key.Levels, style, ButtonFontSize, new Vector2(0.2f, 0.4f), new Vector2(0.8f, 0.48f)));
             Set(home, "stylesButton", ButtonWith("StylesButton", screen, font, Strings.Key.Styles, style, ButtonFontSize, new Vector2(0.2f, 0.3f), new Vector2(0.8f, 0.38f)));
             Set(home, "settingsButton", ButtonWith("SettingsButton", screen, font, Strings.Key.Settings, style, ButtonFontSize, new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.28f)));
+            Set(home, "quitButton", ButtonWith("QuitButton", screen, font, Strings.Key.Quit, style, ButtonFontSize, new Vector2(0.2f, 0.1f), new Vector2(0.8f, 0.18f)));
             return home;
         }
 
