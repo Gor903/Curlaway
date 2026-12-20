@@ -25,6 +25,21 @@ MonoBehaviour:
     hintsPerAd: 2
     livesPerAd: 1
     revivesPerAttempt: 1
+  home:
+    knotWidth: 5
+    knotHeight: 4
+    knotDensity: 0.8
+    knotMinLength: 2
+    knotMaxLength: 5
+    knotTurnChance: 0.5
+    pauseSeconds: 1.6
+    refillSeconds: 1.2
+    fadeInSeconds: 0.6
+    slideSpeed: 3
+    fadeDistance: 0.8
+    edgeStrength: 0.22
+    driftCells: 0.12
+    driftSeconds: 7
   hitRadius: 0.6
   arcSegments: 8
   lineWidthMin: 0.05

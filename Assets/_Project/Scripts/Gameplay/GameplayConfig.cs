@@ -10,6 +10,7 @@ namespace Curlaway.Gameplay
         public RulesConfig rules = new RulesConfig();
         public ProgressConfig progress = new ProgressConfig();
         public AdConfig ads = new AdConfig();
+        public HomeDecorConfig home = new HomeDecorConfig();
 
         [Header("Taps and shape")]
         public float hitRadius;
@@ -76,6 +77,23 @@ namespace Curlaway.Gameplay
                 hintsPerAd = 2,
                 livesPerAd = 1,
                 revivesPerAttempt = 1,
+            };
+            home = new HomeDecorConfig
+            {
+                knotWidth = 5,
+                knotHeight = 4,
+                knotDensity = 0.8,
+                knotMinLength = 2,
+                knotMaxLength = 5,
+                knotTurnChance = 0.5,
+                pauseSeconds = 1.6f,
+                refillSeconds = 1.2f,
+                fadeInSeconds = 0.6f,
+                slideSpeed = 3f,
+                fadeDistance = 0.8f,
+                edgeStrength = 0.22f,
+                driftCells = 0.12f,
+                driftSeconds = 7f,
             };
             hitRadius = 0.6f;
             arcSegments = 8;
