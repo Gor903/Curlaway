@@ -79,6 +79,59 @@ namespace Curlaway.Tests.Core
             for (int i = 0; i < plain.Points.Count; i++) Near(plain.Points[i], straight.Points[i]);
         }
 
+        // Two turns in a row, a turn into the head cell and a lone head turn: each once left a point drawn twice.
+        static Line[] Curvy() => new[]
+        {
+            L(0, Direction.Right, 0, 0, 1, 0, 1, 1, 2, 1),
+            L(1, Direction.Up, 0, 0, 1, 0, 1, 1),
+            L(2, Direction.Down, 0, 1, 1, 1),
+            L(3, Direction.Up, 0, 0, 1, 0, 1, 1, 0, 1, 0, 2, 1, 2),
+        };
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(8)]
+        [TestCase(12)]
+        public void Build_NeverRepeatsAPoint(int segments)
+        {
+            foreach (float straight in new[] { 0f, 0.3f })
+                foreach (Line line in Curvy())
+                {
+                    Polyline p = LineShape.Build(line, segments, straight);
+                    for (int i = 1; i < p.Points.Count; i++)
+                        Assert.GreaterOrEqual(Vec2.Distance(p.Points[i - 1], p.Points[i]), LineShape.MinGap,
+                            "line " + line.Id + " point " + i + " with head straight " + straight);
+                }
+        }
+
+        [Test]
+        public void SlideFrames_NeverLeaveASliverSegment()
+        {
+            foreach (Line line in Curvy())
+            {
+                var slide = new SlideOut(line, 4, 4, 8, 0.5f, 0.3f);
+                var buffer = new Vec2[slide.MaxFramePoints];
+                for (float s = 0; s <= slide.Travel; s += 0.0005f)
+                {
+                    int n = slide.Frame(s, buffer);
+                    for (int i = 1; i < n; i++)
+                        Assert.GreaterOrEqual(Vec2.Distance(buffer[i - 1], buffer[i]), Polyline.MinGap * 0.999f,
+                            "line " + line.Id + " at " + s);
+                    Assert.AreEqual(slide.BodyLength, new Polyline(slide.Frame(s)).Length, 2e-3f, "line " + line.Id + " at " + s);
+                }
+            }
+        }
+
+        [Test]
+        public void Slice_EndOnACorner_ReplacesTheCorner()
+        {
+            var p = new Polyline(new[] { new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 2) });
+            var slice = p.Slice(0, 2.0002f);
+            Assert.AreEqual(2, slice.Count);
+            Near(new Vec2(2, 0.0002f), slice[1]);
+            Assert.AreEqual(2, p.Slice(1, 1).Count);
+        }
+
         [Test]
         public void HeadStraightIsCappedInsideTheCell()
         {
