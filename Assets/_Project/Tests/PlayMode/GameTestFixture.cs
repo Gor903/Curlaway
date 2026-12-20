@@ -34,6 +34,7 @@ namespace Curlaway.Tests.PlayMode
         protected GameController controller;
         protected string savePath;
         float savedTimeScale = 1f;
+        int savedFrameRate = -1;
         int nextTouchId = 1;
         GameplayConfig tweakedConfig;
         float savedMaxTapSeconds;
@@ -42,6 +43,7 @@ namespace Curlaway.Tests.PlayMode
         public override void TearDown()
         {
             Time.timeScale = savedTimeScale;
+            Application.targetFrameRate = savedFrameRate;
             if (tweakedConfig != null) tweakedConfig.maxTapSeconds = savedMaxTapSeconds;
             AppController.SavePathOverride = null;
             AppController.HapticsDriverOverride = null;
@@ -56,6 +58,7 @@ namespace Curlaway.Tests.PlayMode
         protected IEnumerator Boot(int cleared = 0, int hints = -1, bool withTouchscreen = true)
         {
             savedTimeScale = Time.timeScale;
+            savedFrameRate = Application.targetFrameRate;
             Time.timeScale = TestTimeScale;
             saveDir = Path.Combine(Application.temporaryCachePath, TestSaveFolder, Guid.NewGuid().ToString("N"));
             savePath = Path.Combine(saveDir, TestSaveFile);
@@ -73,6 +76,9 @@ namespace Curlaway.Tests.PlayMode
             Assert.IsNotNull(app, "Game scene has no AppController.");
             Assert.IsNotNull(app.Progress, "AppController did not start.");
             controller = app.Game;
+
+            // At 4x time scale a 60 fps cap makes each frame 67 ms of game time, too coarse for the timing checks.
+            Application.targetFrameRate = -1;
 
             // A slow CI frame must not turn a tap into a long press; the shipped asset value is restored in TearDown.
             tweakedConfig = controller.Config;
