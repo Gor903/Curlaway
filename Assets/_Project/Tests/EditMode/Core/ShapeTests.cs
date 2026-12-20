@@ -104,6 +104,41 @@ namespace Curlaway.Tests.Core
                 }
         }
 
+        // Unity's LineRenderer flattens a run of short steps next to one about ten times longer, which draws as a pinch.
+        [TestCase(1)]
+        [TestCase(8)]
+        [TestCase(12)]
+        public void Build_NeighbouringStepsStayWithinAFactorOfEachOther(int segments)
+        {
+            foreach (float straight in new[] { 0f, 0.24f, 0.3f })
+                foreach (Line line in Curvy())
+                {
+                    Polyline p = LineShape.Build(line, segments, straight);
+                    for (int i = 2; i < p.Points.Count; i++)
+                    {
+                        float a = Vec2.Distance(p.Points[i - 2], p.Points[i - 1]);
+                        float b = Vec2.Distance(p.Points[i - 1], p.Points[i]);
+                        Assert.LessOrEqual(Math.Max(a, b) / Math.Min(a, b), LineShape.MaxStepRatio,
+                            "line " + line.Id + " point " + i + " with head straight " + straight);
+                    }
+                }
+        }
+
+        [Test]
+        public void HeadTurn_PassesThroughTheHeadCellsEdge()
+        {
+            Polyline p = LineShape.Build(L(0, Direction.Left, 1, 0, 1, 1, 1, 2), 8, 0.24f);
+            Assert.IsTrue(Contains(p, new Vec2(1.5f, 2f)), "edge of the head cell");
+            Assert.IsTrue(Contains(p, new Vec2(1.5f, 2.24f)), "start of the head arc");
+        }
+
+        static bool Contains(Polyline p, Vec2 point)
+        {
+            foreach (Vec2 q in p.Points)
+                if (Vec2.Distance(q, point) < Tol) return true;
+            return false;
+        }
+
         [Test]
         public void SlideFrames_NeverLeaveASliverSegment()
         {

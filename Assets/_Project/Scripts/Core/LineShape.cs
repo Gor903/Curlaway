@@ -14,6 +14,8 @@ namespace Curlaway.Core
         public const float MaxHeadStraight = 0.45f;
         // Points closer than this are one point: a zero-length segment has no direction, and line renderers draw a pinch or a spike there.
         public const float MinGap = 1e-4f;
+        // Unity's LineRenderer flattens short steps next to one about ten times longer, so neighbours stay well inside that.
+        public const float MaxStepRatio = 8f;
 
         public static Polyline Build(Line line, int arcSegments, float headStraight = 0f)
         {
@@ -44,16 +46,25 @@ namespace Curlaway.Core
                 else if (isHead && headStraight > 0f)
                 {
                     float radius = ArcRadius - headStraight;
+                    // The cell edge splits the straight in, which would otherwise dwarf the tighter arc's steps.
+                    Add(points, center - Vec2.Of(entry) * ArcRadius);
                     Add(points, center - Vec2.Of(entry) * radius);
-                    AddArc(points, center, entry, exit, arcSegments, radius);
+                    AddArc(points, center, entry, exit, ArcSteps(arcSegments, radius, headStraight), radius);
                     Add(points, center + Vec2.Of(exit) * ArcRadius);
                 }
                 else
                 {
-                    AddArc(points, center, entry, exit, arcSegments, ArcRadius);
+                    AddArc(points, center, entry, exit, ArcSteps(arcSegments, ArcRadius, ArcRadius), ArcRadius);
                 }
             }
             return new Polyline(points);
+        }
+
+        // Fewer steps when they would come out more than MaxStepRatio shorter than the straight beside the arc.
+        static int ArcSteps(int segments, float radius, float neighbour)
+        {
+            while (segments > 1 && 2 * radius * Math.Sin(Math.PI / 4 / segments) * MaxStepRatio < neighbour) segments--;
+            return segments;
         }
 
         // Quarter circle tangent to the cell's entry and exit axes; at ArcRadius it pivots on the corner shared by the two edges.
