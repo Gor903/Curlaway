@@ -28,6 +28,21 @@ namespace Curlaway.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Home_ShowsTitleNextLevelAndALivingKnot()
+        {
+            yield return Boot(cleared: 3);
+
+            Assert.AreEqual(Application.productName, app.Home.Title.text);
+            Assert.AreEqual(Strings.Get(Strings.Key.LevelNumber, 4), app.Home.LevelLabel.text);
+            HomeKnot knot = app.Home.Decor.Knot;
+            Assert.Greater(knot.Board.LineCount, 0);
+            yield return WaitFor(() => knot.SlidingId != Board.Empty, "a line to slide out of the Home knot");
+
+            Strings.SelectLanguage(Strings.Lang_Russian);
+            Assert.AreEqual(Strings.Get(Strings.Key.LevelNumber, 4), app.Home.LevelLabel.text);
+        }
+
+        [UnityTest]
         public IEnumerator Clear_UnlocksNext_PersistsAcrossReload()
         {
             yield return Boot();
