@@ -72,3 +72,4 @@ MonoBehaviour:
   maxTapSeconds: 0.5
   doubleTapSeconds: 0.3
   styleSampleLevel: 3
+  targetFrameRate: 60

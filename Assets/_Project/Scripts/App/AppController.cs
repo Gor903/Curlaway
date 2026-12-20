@@ -62,6 +62,10 @@ namespace Curlaway.App
 
         void Start()
         {
+            // Paced by the target, not the display: Samsung switches the panel between 30 and 120 Hz around ads.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = config.targetFrameRate;
+
             levelSet = JsonUtility.FromJson<LevelSet>(levels.text);
             var sizes = new List<int>();
             int total = 0;
