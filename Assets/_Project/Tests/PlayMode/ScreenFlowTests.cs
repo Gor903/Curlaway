@@ -206,5 +206,17 @@ namespace Curlaway.Tests.PlayMode
                 Assert.AreEqual(ScreenId.Home, app.Router.Current, "Escape did not return Home.");
             }
         }
+
+        [UnityTest]
+        public IEnumerator QuitButton_OnHome_QuitsTheApp()
+        {
+            yield return Boot();
+            int quits = 0;
+            app.QuitApp = () => quits++;
+
+            Assert.IsTrue(app.Home.QuitButton.gameObject.activeInHierarchy);
+            yield return Click(app.Home.QuitButton);
+            Assert.AreEqual(1, quits);
+        }
     }
 }

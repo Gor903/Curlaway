@@ -73,6 +73,7 @@ namespace Curlaway.Core
             public const string Play = "play";
             public const string Levels = "levels";
             public const string Settings = "settings";
+            public const string Quit = "quit";
             public const string Back = "back";
             public const string Chapter = "chapter";
             public const string LevelNumber = "level_number";
@@ -109,6 +110,7 @@ namespace Curlaway.Core
             [Key.Play] = "Play",
             [Key.Levels] = "Levels",
             [Key.Settings] = "Settings",
+            [Key.Quit] = "Quit game",
             [Key.Back] = "Back",
             [Key.Chapter] = "Chapter {0}",
             [Key.LevelNumber] = "Level {0}",
@@ -145,6 +147,7 @@ namespace Curlaway.Core
             [Key.Play] = "Играть",
             [Key.Levels] = "Уровни",
             [Key.Settings] = "Настройки",
+            [Key.Quit] = "Выйти из игры",
             [Key.Back] = "Назад",
             [Key.Chapter] = "Глава {0}",
             [Key.LevelNumber] = "Уровень {0}",
