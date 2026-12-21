@@ -19,7 +19,9 @@ namespace Curlaway.Ads
 
         public async void Init()
         {
-            store = UnityIAPServices.StoreController();
+            // Named explicitly: with no store named, IAP reads Resources/BillingMode.json, and a build without that file
+            // silently falls back to the Fake Store (1.1.2 shipped that way).
+            store = UnityIAPServices.StoreController(GooglePlay.Name);
             store.OnPurchasePending += OnPurchasePending;
             store.OnProductsFetched += OnProductsFetched;
             store.OnPurchasesFetched += OnPurchasesFetched;
