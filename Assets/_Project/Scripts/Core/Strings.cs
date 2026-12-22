@@ -74,7 +74,6 @@ namespace Curlaway.Core
             public const string Levels = "levels";
             public const string Settings = "settings";
             public const string Shop = "shop";
-            public const string Back = "back";
             public const string Chapter = "chapter";
             public const string LevelNumber = "level_number";
             public const string Lives = "lives";
@@ -118,7 +117,6 @@ namespace Curlaway.Core
             [Key.Levels] = "Levels",
             [Key.Settings] = "Settings",
             [Key.Shop] = "Shop",
-            [Key.Back] = "Back",
             [Key.Chapter] = "Chapter {0}",
             [Key.LevelNumber] = "Level {0}",
             [Key.Lives] = "Lives {0}",
@@ -162,7 +160,6 @@ namespace Curlaway.Core
             [Key.Levels] = "Уровни",
             [Key.Settings] = "Настройки",
             [Key.Shop] = "Магазин",
-            [Key.Back] = "Назад",
             [Key.Chapter] = "Глава {0}",
             [Key.LevelNumber] = "Уровень {0}",
             [Key.Lives] = "Жизни {0}",

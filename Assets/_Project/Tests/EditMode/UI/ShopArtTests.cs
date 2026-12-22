@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Curlaway.Tests.UI
 {
-    // The Shop's drawn shapes: a slip here ships an invisible card or button, which no flow test would notice.
+    // The shapes drawn in code: a slip here ships an invisible card or button, which no flow test would notice.
     public class ShopArtTests
     {
         [Test]
@@ -32,6 +32,9 @@ namespace Curlaway.Tests.UI
 
         [Test]
         public void NoAdsIcon_DrawsInsideItsRect() => AssertDrawsInside<NoAdsIcon>(new Vector2(500f, 350f));
+
+        [Test]
+        public void BackArrow_DrawsInsideItsRect() => AssertDrawsInside<BackArrow>(new Vector2(144f, 144f));
 
         static void AssertDrawsInside<T>(Vector2 size) where T : MaskableGraphic
         {
