@@ -4,11 +4,20 @@ using UnityEngine.Purchasing;
 
 namespace Curlaway.Ads
 {
-    // Google Play Billing through Unity IAP 5: fetches the Remove ads product, restores it on launch and grants it on purchase.
-    public sealed class PlayPurchaseService : IPurchaseService
+    // Google Play or the App Store through Unity IAP 5: fetches the Remove ads product, restores it on launch and grants it on purchase.
+    public sealed class StorePurchaseService : IPurchaseService
     {
+        // Named explicitly: with no store named, IAP reads Resources/BillingMode.json, and a build without that file
+        // silently falls back to the Fake Store (1.1.2 shipped that way).
+#if UNITY_IOS
+        const string StoreName = AppleAppStore.Name;
+#else
+        const string StoreName = GooglePlay.Name;
+#endif
+
         StoreController store;
         Product removeAds;
+        Action<RestoreResult> restoreDone;
 
         public event Action RemoveAdsOwned;
         public event Action Changed;
@@ -19,12 +28,11 @@ namespace Curlaway.Ads
 
         public async void Init()
         {
-            // Named explicitly: with no store named, IAP reads Resources/BillingMode.json, and a build without that file
-            // silently falls back to the Fake Store (1.1.2 shipped that way).
-            store = UnityIAPServices.StoreController(GooglePlay.Name);
+            store = UnityIAPServices.StoreController(StoreName);
             store.OnPurchasePending += OnPurchasePending;
             store.OnProductsFetched += OnProductsFetched;
             store.OnPurchasesFetched += OnPurchasesFetched;
+            store.OnPurchasesFetchFailed += _ => FinishRestore(RestoreResult.Failed);
             store.OnStoreDisconnected += _ => Lost();
 
             try
@@ -33,7 +41,7 @@ namespace Curlaway.Ads
             }
             catch (Exception)
             {
-                // No Play Store on the device, or no connection: the game simply offers no purchase this session.
+                // No store on the device, or no connection: the game simply offers no purchase this session.
                 Lost();
                 return;
             }
@@ -44,6 +52,29 @@ namespace Curlaway.Ads
         public void BuyRemoveAds()
         {
             if (CanBuy) store.PurchaseProduct(removeAds);
+        }
+
+        public void Restore(Action<RestoreResult> onDone)
+        {
+            // Set first: a restore that works fetches the purchases again, and that fetch is what tells owned from not owned.
+            restoreDone = onDone;
+            if (store == null)
+            {
+                FinishRestore(RestoreResult.Failed);
+                return;
+            }
+            store.RestoreTransactions((ok, _) =>
+            {
+                if (!ok) FinishRestore(RestoreResult.Failed);
+            });
+        }
+
+        // The answer can come from more than one callback; only the first one counts.
+        void FinishRestore(RestoreResult result)
+        {
+            Action<RestoreResult> done = restoreDone;
+            restoreDone = null;
+            done?.Invoke(result);
         }
 
         void OnProductsFetched(List<Product> products)
@@ -57,15 +88,23 @@ namespace Curlaway.Ads
         // Purchases made earlier or on another device come back here, which is how Remove ads survives a reinstall.
         void OnPurchasesFetched(Orders orders)
         {
-            foreach (ConfirmedOrder order in orders.ConfirmedOrders)
-                if (Contains(order)) RemoveAdsOwned?.Invoke();
+            bool owned = false;
+            foreach (ConfirmedOrder order in orders.ConfirmedOrders) owned |= Contains(order);
+            if (owned) Grant();
+            else FinishRestore(RestoreResult.NothingFound);
         }
 
         void OnPurchasePending(PendingOrder order)
         {
-            if (Contains(order)) RemoveAdsOwned?.Invoke();
+            if (Contains(order)) Grant();
             // Granted before confirming, so a crash in between only means the store asks again next launch.
             store.ConfirmPurchase(order);
+        }
+
+        void Grant()
+        {
+            RemoveAdsOwned?.Invoke();
+            FinishRestore(RestoreResult.Restored);
         }
 
         static bool Contains(Order order)
@@ -78,6 +117,7 @@ namespace Curlaway.Ads
         void Lost()
         {
             removeAds = null;
+            FinishRestore(RestoreResult.Failed);
             Changed?.Invoke();
         }
     }

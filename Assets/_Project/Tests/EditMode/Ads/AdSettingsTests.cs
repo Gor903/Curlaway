@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Curlaway.Ads;
 using NUnit.Framework;
 
@@ -8,27 +9,29 @@ namespace Curlaway.Tests.Ads
     // One ad unit per placement, live IDs only from the environment, and test IDs whenever one is missing.
     public class AdSettingsTests
     {
+        static readonly AdIds[] Platforms = { AdIds.Android, AdIds.Ios };
+
         static Func<string, string> Env(Dictionary<string, string> vars) =>
             name => vars.TryGetValue(name, out string value) ? value : null;
 
-        static Dictionary<string, string> AllLive() => new Dictionary<string, string>
+        static Dictionary<string, string> AllLive(AdIds ids) => new Dictionary<string, string>
         {
-            [AdSettings.AppIdVar] = "app",
-            [AdSettings.InterstitialIdVar] = "interstitial",
-            [AdSettings.RewardedHintIdVar] = "hint",
-            [AdSettings.RewardedExtraLifeIdVar] = "life",
-            [AdSettings.RewardedUnlockStyleIdVar] = "style",
+            [ids.AppIdVar] = "app",
+            [ids.InterstitialIdVar] = "interstitial",
+            [ids.RewardedHintIdVar] = "hint",
+            [ids.RewardedExtraLifeIdVar] = "life",
+            [ids.RewardedUnlockStyleIdVar] = "style",
         };
 
-        [Test]
-        public void EachPlacementGetsItsOwnUnit()
+        [TestCaseSource(nameof(Platforms))]
+        public void EachPlacementGetsItsOwnUnit(AdIds ids)
         {
-            AdSettings settings = AdSettings.FromEnvironment(Env(AllLive()));
+            AdSettings settings = AdSettings.FromEnvironment(Env(AllLive(ids)), ids);
             Assert.AreEqual("interstitial", settings.Interstitial);
             Assert.AreEqual("hint", settings.RewardedId(RewardedPlacement.Hint));
             Assert.AreEqual("life", settings.RewardedId(RewardedPlacement.ExtraLife));
             Assert.AreEqual("style", settings.RewardedId(RewardedPlacement.UnlockStyle));
-            Assert.AreEqual("app", AdSettings.AppIdFrom(Env(AllLive())));
+            Assert.AreEqual("app", AdSettings.AppIdFrom(Env(AllLive(ids)), ids));
         }
 
         [Test]
@@ -39,38 +42,57 @@ namespace Curlaway.Tests.Ads
                 Assert.IsNotEmpty(settings.RewardedId(placement), $"{placement} has no ad unit.");
         }
 
-        [Test]
-        public void MissingOrBlankVars_FallBackToGoogleTestIds()
+        [TestCaseSource(nameof(Platforms))]
+        public void MissingOrBlankVars_FallBackToGoogleTestIds(AdIds ids)
         {
-            var vars = AllLive();
-            vars[AdSettings.RewardedHintIdVar] = "  ";
-            vars.Remove(AdSettings.InterstitialIdVar);
-            vars.Remove(AdSettings.AppIdVar);
-            AdSettings settings = AdSettings.FromEnvironment(Env(vars));
-            Assert.AreEqual(AdSettings.TestRewardedId, settings.RewardedHint);
-            Assert.AreEqual(AdSettings.TestInterstitialId, settings.Interstitial);
-            Assert.AreEqual(AdSettings.TestAppId, AdSettings.AppIdFrom(Env(vars)));
+            var vars = AllLive(ids);
+            vars[ids.RewardedHintIdVar] = "  ";
+            vars.Remove(ids.InterstitialIdVar);
+            vars.Remove(ids.AppIdVar);
+            AdSettings settings = AdSettings.FromEnvironment(Env(vars), ids);
+            Assert.AreEqual(ids.TestRewardedId, settings.RewardedHint);
+            Assert.AreEqual(ids.TestInterstitialId, settings.Interstitial);
+            Assert.AreEqual(ids.TestAppId, AdSettings.AppIdFrom(Env(vars), ids));
         }
 
-        [Test]
-        public void LiveIds_NeedEveryVar()
+        [TestCaseSource(nameof(Platforms))]
+        public void LiveIds_NeedEveryVar(AdIds ids)
         {
-            Assert.IsTrue(AdSettings.HasLiveIds(Env(AllLive())));
-            foreach (string name in AdSettings.RequiredVars)
+            Assert.IsTrue(AdSettings.HasLiveIds(Env(AllLive(ids)), ids));
+            foreach (string name in ids.RequiredVars)
             {
-                var vars = AllLive();
+                var vars = AllLive(ids);
                 vars.Remove(name);
-                Assert.IsFalse(AdSettings.HasLiveIds(Env(vars)), $"Missing {name} still counts as live.");
+                Assert.IsFalse(AdSettings.HasLiveIds(Env(vars), ids), $"Missing {name} still counts as live.");
             }
         }
 
-        [Test]
-        public void TestIds_AreGooglesPublisher()
+        [TestCaseSource(nameof(Platforms))]
+        public void TestIds_AreGooglesPublisher(AdIds ids)
         {
             const string googleTestPublisher = "ca-app-pub-3940256099942544";
-            StringAssert.StartsWith(googleTestPublisher, AdSettings.TestAppId);
-            StringAssert.StartsWith(googleTestPublisher, AdSettings.TestInterstitialId);
-            StringAssert.StartsWith(googleTestPublisher, AdSettings.TestRewardedId);
+            StringAssert.StartsWith(googleTestPublisher, ids.TestAppId);
+            StringAssert.StartsWith(googleTestPublisher, ids.TestInterstitialId);
+            StringAssert.StartsWith(googleTestPublisher, ids.TestRewardedId);
+        }
+
+        [Test]
+        public void AndroidAndIos_ShareNoNameAndNoId()
+        {
+            CollectionAssert.IsEmpty(new HashSet<string>(AdIds.Android.RequiredVars).Intersect(AdIds.Ios.RequiredVars));
+            Assert.AreEqual("CURLAWAY_ADMOB_APP_ID", AdIds.Android.AppIdVar, "The CI secret's name must not change.");
+            Assert.AreEqual("CURLAWAY_ADMOB_IOS_APP_ID", AdIds.Ios.AppIdVar);
+            Assert.AreNotEqual(AdIds.Android.TestAppId, AdIds.Ios.TestAppId);
+            Assert.AreNotEqual(AdIds.Android.TestInterstitialId, AdIds.Ios.TestInterstitialId);
+            Assert.AreNotEqual(AdIds.Android.TestRewardedId, AdIds.Ios.TestRewardedId);
+        }
+
+        [Test]
+        public void AndroidIdsNeverReachAnIosBuild()
+        {
+            AdSettings settings = AdSettings.FromEnvironment(Env(AllLive(AdIds.Android)), AdIds.Ios);
+            Assert.AreEqual(AdIds.Ios.TestInterstitialId, settings.Interstitial);
+            Assert.IsFalse(AdSettings.HasLiveIds(Env(AllLive(AdIds.Android)), AdIds.Ios));
         }
     }
 }

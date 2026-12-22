@@ -44,6 +44,7 @@ namespace Curlaway.Tests.Gameplay
             AssertWired<ScreenRouter>();
             HomeScreen home = AssertWired<HomeScreen>();
             LevelsScreen levels = AssertWired<LevelsScreen>();
+            ShopScreen shop = AssertWired<ShopScreen>();
             SettingsScreen settings = AssertWired<SettingsScreen>();
             Hud hud = AssertWired<Hud>();
             AssertWired<OnboardingPointer>();
@@ -56,6 +57,7 @@ namespace Curlaway.Tests.Gameplay
 
             Assert.IsTrue(home.gameObject.activeSelf, "Home must be the opening screen.");
             Assert.IsFalse(levels.gameObject.activeSelf);
+            Assert.IsFalse(shop.gameObject.activeSelf);
             Assert.IsFalse(settings.gameObject.activeSelf);
             Assert.IsFalse(styles.gameObject.activeSelf);
             Assert.IsFalse(hud.gameObject.activeSelf);

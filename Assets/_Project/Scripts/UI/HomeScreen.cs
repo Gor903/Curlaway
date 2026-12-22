@@ -21,8 +21,8 @@ namespace Curlaway.UI
         [SerializeField] Button playButton;
         [SerializeField] Button levelsButton;
         [SerializeField] Button stylesButton;
+        [SerializeField] Button shopButton;
         [SerializeField] Button settingsButton;
-        [SerializeField] Button quitButton;
 
         HomeDecor decor;
         Text title;
@@ -32,14 +32,14 @@ namespace Curlaway.UI
         public event Action PlayPressed;
         public event Action LevelsPressed;
         public event Action StylesPressed;
+        public event Action ShopPressed;
         public event Action SettingsPressed;
-        public event Action QuitPressed;
 
         public Button PlayButton => playButton;
         public Button LevelsButton => levelsButton;
         public Button StylesButton => stylesButton;
+        public Button ShopButton => shopButton;
         public Button SettingsButton => settingsButton;
-        public Button QuitButton => quitButton;
         public HomeDecor Decor => decor;
         public Text Title => title;
         public Text LevelLabel => levelLabel;
@@ -49,8 +49,8 @@ namespace Curlaway.UI
             playButton.onClick.AddListener(() => PlayPressed?.Invoke());
             levelsButton.onClick.AddListener(() => LevelsPressed?.Invoke());
             stylesButton.onClick.AddListener(() => StylesPressed?.Invoke());
+            shopButton.onClick.AddListener(() => ShopPressed?.Invoke());
             settingsButton.onClick.AddListener(() => SettingsPressed?.Invoke());
-            quitButton.onClick.AddListener(() => QuitPressed?.Invoke());
         }
 
         void OnEnable()
