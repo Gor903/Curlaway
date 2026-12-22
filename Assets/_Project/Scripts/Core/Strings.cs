@@ -73,7 +73,7 @@ namespace Curlaway.Core
             public const string Play = "play";
             public const string Levels = "levels";
             public const string Settings = "settings";
-            public const string Quit = "quit";
+            public const string Shop = "shop";
             public const string Back = "back";
             public const string Chapter = "chapter";
             public const string LevelNumber = "level_number";
@@ -102,7 +102,14 @@ namespace Curlaway.Core
             public const string HintAd = "hint_ad";
             public const string ReviveAd = "revive_ad";
             public const string RemoveAds = "remove_ads";
+            public const string RemoveAdsBody = "remove_ads_body";
+            public const string RemoveAdsNote = "remove_ads_note";
             public const string AdsRemoved = "ads_removed";
+            public const string ShopUnavailable = "shop_unavailable";
+            public const string Restore = "restore";
+            public const string RestoreNothing = "restore_nothing";
+            public const string RestoreFailed = "restore_failed";
+            public const string AdChoices = "ad_choices";
         }
 
         static readonly Dictionary<string, string> English = new Dictionary<string, string>
@@ -110,7 +117,7 @@ namespace Curlaway.Core
             [Key.Play] = "Play",
             [Key.Levels] = "Levels",
             [Key.Settings] = "Settings",
-            [Key.Quit] = "Quit game",
+            [Key.Shop] = "Shop",
             [Key.Back] = "Back",
             [Key.Chapter] = "Chapter {0}",
             [Key.LevelNumber] = "Level {0}",
@@ -138,8 +145,15 @@ namespace Curlaway.Core
             [Key.StyleLockedOrAd] = "Clear chapter {0}\nor watch an ad",
             [Key.HintAd] = "Hint: ad",
             [Key.ReviveAd] = "Watch ad: +{0} life",
-            [Key.RemoveAds] = "Remove ads {0}",
+            [Key.RemoveAds] = "Remove ads",
+            [Key.RemoveAdsBody] = "No more ads between levels.\nPay once, keep it forever.",
+            [Key.RemoveAdsNote] = "Optional ads for hints, lives\nand styles stay available.",
             [Key.AdsRemoved] = "Ads removed",
+            [Key.ShopUnavailable] = "Not available now",
+            [Key.Restore] = "Restore purchases",
+            [Key.RestoreNothing] = "No earlier purchase found",
+            [Key.RestoreFailed] = "The store did not answer. Try again later.",
+            [Key.AdChoices] = "Ad choices",
         };
 
         static readonly Dictionary<string, string> Russian = new Dictionary<string, string>
@@ -147,7 +161,7 @@ namespace Curlaway.Core
             [Key.Play] = "Играть",
             [Key.Levels] = "Уровни",
             [Key.Settings] = "Настройки",
-            [Key.Quit] = "Выйти из игры",
+            [Key.Shop] = "Магазин",
             [Key.Back] = "Назад",
             [Key.Chapter] = "Глава {0}",
             [Key.LevelNumber] = "Уровень {0}",
@@ -175,8 +189,15 @@ namespace Curlaway.Core
             [Key.StyleLockedOrAd] = "Пройдите главу {0}\nили посмотрите рекламу",
             [Key.HintAd] = "Подсказка: реклама",
             [Key.ReviveAd] = "Реклама: +{0} жизнь",
-            [Key.RemoveAds] = "Убрать рекламу {0}",
+            [Key.RemoveAds] = "Убрать рекламу",
+            [Key.RemoveAdsBody] = "Без рекламы между уровнями.\nОдна покупка, и навсегда.",
+            [Key.RemoveAdsNote] = "Реклама за подсказки, жизни\nи стили останется по желанию.",
             [Key.AdsRemoved] = "Реклама отключена",
+            [Key.ShopUnavailable] = "Сейчас недоступно",
+            [Key.Restore] = "Восстановить покупки",
+            [Key.RestoreNothing] = "Прошлых покупок не найдено",
+            [Key.RestoreFailed] = "Магазин не ответил. Попробуйте позже.",
+            [Key.AdChoices] = "Настройки рекламы",
         };
     }
 }

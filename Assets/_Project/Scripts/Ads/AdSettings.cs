@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Curlaway.Ads
@@ -10,28 +9,13 @@ namespace Curlaway.Ads
     {
         public const string ResourceName = "AdUnitIds";
 
-        public const string AppIdVar = "CURLAWAY_ADMOB_APP_ID";
-        public const string InterstitialIdVar = "CURLAWAY_ADMOB_INTERSTITIAL_ID";
-        public const string RewardedHintIdVar = "CURLAWAY_ADMOB_REWARDED_HINT_ID";
-        public const string RewardedExtraLifeIdVar = "CURLAWAY_ADMOB_REWARDED_EXTRA_LIFE_ID";
-        public const string RewardedUnlockStyleIdVar = "CURLAWAY_ADMOB_REWARDED_UNLOCK_STYLE_ID";
-
-        public static readonly IReadOnlyList<string> RequiredVars = new[]
-        {
-            AppIdVar, InterstitialIdVar, RewardedHintIdVar, RewardedExtraLifeIdVar, RewardedUnlockStyleIdVar,
-        };
-
-        public const string TestAppId = "ca-app-pub-3940256099942544~3347511713";
-        public const string TestInterstitialId = "ca-app-pub-3940256099942544/1033173712";
-        public const string TestRewardedId = "ca-app-pub-3940256099942544/5224354917";
-
         public const string PrivacyPolicyUrl = "https://curlaway-privacy.gor-beglaryan-rw.workers.dev/";
 
-        public string Interstitial = TestInterstitialId;
+        public string Interstitial = AdIds.Current.TestInterstitialId;
         // One unit per placement, so AdMob reports each placement's earnings on its own.
-        public string RewardedHint = TestRewardedId;
-        public string RewardedExtraLife = TestRewardedId;
-        public string RewardedUnlockStyle = TestRewardedId;
+        public string RewardedHint = AdIds.Current.TestRewardedId;
+        public string RewardedExtraLife = AdIds.Current.TestRewardedId;
+        public string RewardedUnlockStyle = AdIds.Current.TestRewardedId;
 
         public string RewardedId(RewardedPlacement placement) => placement switch
         {
@@ -48,19 +32,19 @@ namespace Curlaway.Ads
         }
 
         // env returns a variable's value or null; blank counts as unset.
-        public static AdSettings FromEnvironment(Func<string, string> env) => new AdSettings
+        public static AdSettings FromEnvironment(Func<string, string> env, AdIds ids) => new AdSettings
         {
-            Interstitial = Read(env, InterstitialIdVar) ?? TestInterstitialId,
-            RewardedHint = Read(env, RewardedHintIdVar) ?? TestRewardedId,
-            RewardedExtraLife = Read(env, RewardedExtraLifeIdVar) ?? TestRewardedId,
-            RewardedUnlockStyle = Read(env, RewardedUnlockStyleIdVar) ?? TestRewardedId,
+            Interstitial = Read(env, ids.InterstitialIdVar) ?? ids.TestInterstitialId,
+            RewardedHint = Read(env, ids.RewardedHintIdVar) ?? ids.TestRewardedId,
+            RewardedExtraLife = Read(env, ids.RewardedExtraLifeIdVar) ?? ids.TestRewardedId,
+            RewardedUnlockStyle = Read(env, ids.RewardedUnlockStyleIdVar) ?? ids.TestRewardedId,
         };
 
-        public static string AppIdFrom(Func<string, string> env) => Read(env, AppIdVar) ?? TestAppId;
+        public static string AppIdFrom(Func<string, string> env, AdIds ids) => Read(env, ids.AppIdVar) ?? ids.TestAppId;
 
-        public static bool HasLiveIds(Func<string, string> env)
+        public static bool HasLiveIds(Func<string, string> env, AdIds ids)
         {
-            foreach (string name in RequiredVars)
+            foreach (string name in ids.RequiredVars)
                 if (Read(env, name) == null) return false;
             return true;
         }
