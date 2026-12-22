@@ -49,6 +49,11 @@ namespace Curlaway.Editor
         const int CardFontMinSize = 20;
         const float LockedCardAlpha = 0.35f;
         const float PillRadius = 127f;
+        // The middle of the title row, as a fraction of the screen's height.
+        const float HeaderCentre = 0.93f;
+        // Canvas units: at least 44 pt on the narrowest phones, where a point is about 3 units.
+        const float BackTapSize = 144f;
+        const float BackInset = 12f;
         const int ShopTitleFontSize = 76;
         const int ShopBodyFontSize = 48;
         const int ShopSmallFontSize = 40;
@@ -298,10 +303,10 @@ namespace Curlaway.Editor
             SetFloat(levels, "openAlpha", OpenCellAlpha);
 
             // Built after the grid so the buttons sit above any cell that spills over in a short window.
-            Set(levels, "chapterLabel", Label("ChapterLabel", screen, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.2f, 0.88f), new Vector2(0.8f, 0.96f)));
-            Set(levels, "prevButton", ButtonWith("PrevButton", screen, font, Strings.Key.PrevChapter, style, ButtonFontSize, new Vector2(0.05f, 0.89f), new Vector2(0.18f, 0.95f)));
-            Set(levels, "nextButton", ButtonWith("NextButton", screen, font, Strings.Key.NextChapter, style, ButtonFontSize, new Vector2(0.82f, 0.89f), new Vector2(0.95f, 0.95f)));
-            Set(levels, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.05f), new Vector2(0.75f, 0.13f)));
+            Set(levels, "chapterLabel", Label("ChapterLabel", screen, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.34f, 0.89f), new Vector2(0.66f, 0.97f)));
+            Set(levels, "prevButton", ButtonWith("PrevButton", screen, font, Strings.Key.PrevChapter, style, ButtonFontSize, new Vector2(0.21f, 0.9f), new Vector2(0.34f, 0.96f)));
+            Set(levels, "nextButton", ButtonWith("NextButton", screen, font, Strings.Key.NextChapter, style, ButtonFontSize, new Vector2(0.66f, 0.9f), new Vector2(0.79f, 0.96f)));
+            Set(levels, "backButton", BackButton(screen, HeaderCentre, style));
             return levels;
         }
 
@@ -325,7 +330,7 @@ namespace Curlaway.Editor
 
             Text title = Label("TitleLabel", screen, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.2f, 0.89f), new Vector2(0.8f, 0.97f));
             Localise(title, Strings.Key.Styles);
-            Set(styles, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.04f), new Vector2(0.75f, 0.12f)));
+            Set(styles, "backButton", BackButton(screen, HeaderCentre, style));
             return styles;
         }
 
@@ -399,7 +404,7 @@ namespace Curlaway.Editor
             Set(shop, "statusLabel", statusLabel);
             Set(shop, "restoreButton", restore);
             Set(shop, "messageLabel", FittedLabel("MessageLabel", screen, font, style, ShopSmallFontSize, 1f, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.18f)));
-            Set(shop, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.04f), new Vector2(0.75f, 0.12f)));
+            Set(shop, "backButton", BackButton(screen, HeaderCentre, style));
             return shop;
         }
 
@@ -407,6 +412,8 @@ namespace Curlaway.Editor
         {
             RectTransform screen = ScreenPanel("SettingsScreen", parent, style);
             var settings = screen.gameObject.AddComponent<SettingsScreen>();
+            Text title = Label("TitleLabel", screen, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.2f, 0.89f), new Vector2(0.8f, 0.97f));
+            Localise(title, Strings.Key.Settings);
             Button sound = ButtonWith("SoundButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.74f), new Vector2(0.85f, 0.82f));
             Button haptics = ButtonWith("HapticsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.64f), new Vector2(0.85f, 0.72f));
             Button language = ButtonWith("LanguageButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
@@ -421,7 +428,7 @@ namespace Curlaway.Editor
             Set(settings, "languageLabel", language.GetComponentInChildren<Text>());
             Set(settings, "privacyButton", privacy);
             Set(settings, "adChoicesButton", adChoices);
-            Set(settings, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.08f), new Vector2(0.75f, 0.16f)));
+            Set(settings, "backButton", BackButton(screen, HeaderCentre, style));
             return settings;
         }
 
@@ -430,7 +437,7 @@ namespace Curlaway.Editor
         {
             RectTransform screen = Rect("GameScreen", parent, Vector2.zero, Vector2.one);
             RectTransform bar = Rect("TopBar", screen, new Vector2(0, 1 - config.topBarFraction), Vector2.one);
-            Button back = ButtonWith("BackButton", bar, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.02f, 0.2f), new Vector2(0.16f, 0.8f));
+            Button back = BackButton(bar, 0.5f, style);
             Text level = Label("LevelLabel", bar, font, style, StyleRole.UiText, TextAnchor.MiddleLeft, LabelFontSize, new Vector2(0.18f, 0), new Vector2(0.45f, 1));
             Text lives = Label("LivesLabel", bar, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.45f, 0), new Vector2(0.68f, 1));
             Button hint = ButtonWith("HintButton", bar, font, null, style, ButtonFontSize, new Vector2(0.72f, 0.2f), new Vector2(0.96f, 0.8f));
@@ -533,6 +540,19 @@ namespace Curlaway.Editor
             button.targetGraphic = image;
             Text caption = Label("Caption", rect, font, style, StyleRole.Background, TextAnchor.MiddleCenter, size, Vector2.zero, Vector2.one);
             if (captionKey != null) Localise(caption, captionKey);
+            return button;
+        }
+
+        // The same place on every screen: the top left, in the title row or the game's top bar.
+        static Button BackButton(Transform parent, float centreY, StyleAsset style)
+        {
+            RectTransform rect = Rect("BackButton", parent, new Vector2(0f, centreY), new Vector2(0f, centreY));
+            rect.sizeDelta = new Vector2(BackTapSize, BackTapSize);
+            rect.anchoredPosition = new Vector2(BackInset + BackTapSize * 0.5f, 0f);
+            var arrow = rect.gameObject.AddComponent<BackArrow>();
+            Tint(arrow, StyleRole.UiText, 1f, style);
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = arrow;
             return button;
         }
 
