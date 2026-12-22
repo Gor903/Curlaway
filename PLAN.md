@@ -141,13 +141,13 @@ colour, so it reads in every style. (Decided 17 Dec 2026.)
 
 ## 8. Screens
 
-1. **Home** — Play (continues the next level), Levels, Styles, Settings.
+1. **Home** — Play (continues the next level), Levels, Styles, Shop, Settings.
 2. **Levels** — chapters as pages, levels as a grid with cleared marks.
 3. **Game** — board; top bar with level number, lives, hint button, pause.
 4. **Win** — short celebration (lines' colours burst), Next.
 5. **Lose** — "Out of lives", Retry.
 6. **Styles** — preview of each style on a sample board, locked ones greyed.
-7. **Settings** — sound, haptics (no music toggle in v1, decided 2026-12-17), language, privacy policy, credits.
+7. **Settings** — sound, haptics (no music toggle in v1, decided 2026-12-17), language, privacy policy, ad choices where consent rules require them.
 
 ## 9. Feel
 

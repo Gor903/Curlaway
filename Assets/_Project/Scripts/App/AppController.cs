@@ -22,7 +22,7 @@ namespace Curlaway.App
         // Tests swap the vibration driver for a fake; null means the platform one.
         public static IHapticsDriver HapticsDriverOverride;
 
-        // Tests swap the ad network and the store for fakes; null means AdMob and Play on a phone, stand-ins in the editor.
+        // Tests swap the ad network and the store for fakes; null means AdMob and the phone's store on a phone, stand-ins in the editor.
         public static IAdService AdServiceOverride;
         public static IPurchaseService PurchaseServiceOverride;
 
@@ -36,6 +36,7 @@ namespace Curlaway.App
         [SerializeField] LevelsScreen levelsScreen;
         [SerializeField] SettingsScreen settings;
         [SerializeField] StylesScreen stylesScreen;
+        [SerializeField] ShopScreen shopScreen;
         [SerializeField] StyleCatalog styleCatalog;
         [SerializeField] StyleApplier styleApplier;
 
@@ -56,6 +57,7 @@ namespace Curlaway.App
         public LevelsScreen LevelsScreen => levelsScreen;
         public SettingsScreen Settings => settings;
         public StylesScreen StylesScreen => stylesScreen;
+        public ShopScreen ShopScreen => shopScreen;
         public int StyleIndex { get; private set; }
         public IAdService Ads { get; private set; }
         public IPurchaseService Store { get; private set; }
@@ -91,7 +93,7 @@ namespace Curlaway.App
             Save.Data = Progress.Data;
             Progress.StyleNames = styleCatalog.Names();
             audio = new AudioService(audioConfig, soundOutput, () => Progress.Data.sound);
-            hapticsDriver = HapticsDriverOverride ?? new AndroidHapticsDriver();
+            PickServices();
             haptics = new HapticsService(() => Progress.Data.haptics, hapticsDriver);
             Strings.SelectLanguage(Strings.Resolve(Progress.Data.language, SystemLanguageCode()));
 
@@ -99,8 +101,8 @@ namespace Curlaway.App
             home.PlayPressed += PlayNext;
             home.LevelsPressed += OpenLevels;
             home.StylesPressed += OpenStyles;
+            home.ShopPressed += OpenShop;
             home.SettingsPressed += OpenSettings;
-            home.QuitPressed += Quit;
             levelsScreen.LevelPressed += OnLevelPressed;
             levelsScreen.BackPressed += GoHome;
             stylesScreen.StylePressed += OnStylePressed;
@@ -108,9 +110,12 @@ namespace Curlaway.App
             settings.SoundPressed += ToggleSound;
             settings.HapticsPressed += ToggleHaptics;
             settings.LanguagePressed += CycleLanguage;
-            settings.PrivacyPressed += ShowPrivacy;
-            settings.RemoveAdsPressed += BuyRemoveAds;
+            settings.PrivacyPressed += ShowPrivacyPolicy;
+            settings.AdChoicesPressed += ShowAdChoices;
             settings.BackPressed += GoHome;
+            shopScreen.BuyPressed += BuyRemoveAds;
+            shopScreen.RestorePressed += RestorePurchases;
+            shopScreen.BackPressed += GoHome;
             game.ProgressChanged += SaveNow;
             game.HomeRequested += GoHome;
             game.LineRemoved += audio.LineRemoved;
@@ -136,11 +141,17 @@ namespace Curlaway.App
             }
         }
 
-        void SetUpAds()
+        // The one place that knows the platform; everything else talks to the interfaces.
+        void PickServices()
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if UNITY_IOS && !UNITY_EDITOR
+            hapticsDriver = HapticsDriverOverride ?? new IosHapticsDriver();
+#else
+            hapticsDriver = HapticsDriverOverride ?? new AndroidHapticsDriver();
+#endif
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             Ads = AdServiceOverride ?? new AdMobAdService();
-            Store = PurchaseServiceOverride ?? new PlayPurchaseService();
+            Store = PurchaseServiceOverride ?? new StorePurchaseService();
 #elif UNITY_EDITOR
             Ads = AdServiceOverride ?? new EditorAdService();
             Store = PurchaseServiceOverride ?? new EditorPurchaseService();
@@ -148,6 +159,10 @@ namespace Curlaway.App
             Ads = AdServiceOverride ?? new NullAdService();
             Store = PurchaseServiceOverride ?? new NullPurchaseService();
 #endif
+        }
+
+        void SetUpAds()
+        {
             pacing = new InterstitialPacing(config.ads);
             Ads.ReadinessChanged += RefreshAdOffers;
             Store.RemoveAdsOwned += OnRemoveAdsOwned;
@@ -207,7 +222,8 @@ namespace Curlaway.App
         {
             game.SetAdOffers(Ads.IsRewardedReady(RewardedPlacement.Hint), Ads.IsRewardedReady(RewardedPlacement.ExtraLife));
             if (router.Current == ScreenId.Styles) RefreshStyles();
-            RefreshStoreOffer();
+            // The consent answer arrives with the ads and decides whether Settings offers the ad choices.
+            if (router.Current == ScreenId.Settings) ShowSettingsValues();
         }
 
         void OnRemoveAdsOwned()
@@ -220,7 +236,7 @@ namespace Curlaway.App
 
         void RefreshStoreOffer()
         {
-            if (router.Current == ScreenId.Settings) ShowSettingsValues();
+            if (router.Current == ScreenId.Shop) ShowShopValues();
         }
 
         void BuyRemoveAds()
@@ -228,14 +244,37 @@ namespace Curlaway.App
             if (!Progress.Data.adsRemoved) Store.BuyRemoveAds();
         }
 
-        void ShowPrivacy()
+        void RestorePurchases()
+        {
+            shopScreen.ShowMessage(null);
+            Store.Restore(result =>
+            {
+                if (result == RestoreResult.NothingFound) shopScreen.ShowMessage(Strings.Key.RestoreNothing);
+                else if (result == RestoreResult.Failed) shopScreen.ShowMessage(Strings.Key.RestoreFailed);
+            });
+        }
+
+        // Tests swap this out, so a press never opens a real browser.
+        public System.Action<string> OpenUrl { get; set; } = Application.OpenURL;
+
+        void ShowPrivacyPolicy()
+        {
+            OpenUrl(AdSettings.PrivacyPolicyUrl);
+        }
+
+        void ShowAdChoices()
         {
             Ads.ShowPrivacyOptions();
         }
 
+        void ShowShopValues()
+        {
+            shopScreen.Show(Progress.Data.adsRemoved, Store.CanBuy, Store.RemoveAdsPrice);
+        }
+
         void ShowSettingsValues()
         {
-            settings.Show(Progress.Data, Store.CanBuy, Store.RemoveAdsPrice, Ads.PrivacyOptionsRequired);
+            settings.Show(Progress.Data, Ads.PrivacyOptionsRequired);
         }
 
         void Update()
@@ -280,6 +319,13 @@ namespace Curlaway.App
             SaveNow();
             RefreshStyles();
             return true;
+        }
+
+        public void OpenShop()
+        {
+            router.Show(ScreenId.Shop);
+            shopScreen.ShowMessage(null);
+            ShowShopValues();
         }
 
         public void OpenSettings()

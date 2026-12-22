@@ -48,6 +48,13 @@ namespace Curlaway.Editor
         const int CardFontSize = 40;
         const int CardFontMinSize = 20;
         const float LockedCardAlpha = 0.35f;
+        const float PillRadius = 127f;
+        const int ShopTitleFontSize = 76;
+        const int ShopBodyFontSize = 48;
+        const int ShopSmallFontSize = 40;
+        const float ShopCardRadius = 84f;
+        const float ShopCardAlpha = 0.25f;
+        const float ShopQuietAlpha = 0.65f;
         const float BackdropDepth = 20f;
         const int BackdropSortingOrder = -100;
 
@@ -99,6 +106,7 @@ namespace Curlaway.Editor
             Set(router, "game", ui.Hud.gameObject);
             Set(router, "settings", ui.Settings.gameObject);
             Set(router, "styles", ui.Styles.gameObject);
+            Set(router, "shop", ui.Shop.gameObject);
             Set(router, "gameWorld", game);
             var appController = app.AddComponent<AppController>();
             Set(appController, "config", config);
@@ -113,6 +121,7 @@ namespace Curlaway.Editor
             Set(appController, "levelsScreen", ui.Levels);
             Set(appController, "settings", ui.Settings);
             Set(appController, "stylesScreen", ui.Styles);
+            Set(appController, "shopScreen", ui.Shop);
             Set(appController, "styleCatalog", catalog);
             var applier = app.AddComponent<StyleApplier>();
             Set(applier, "boardCamera", camera);
@@ -124,6 +133,7 @@ namespace Curlaway.Editor
             ui.Levels.gameObject.SetActive(false);
             ui.Settings.gameObject.SetActive(false);
             ui.Styles.gameObject.SetActive(false);
+            ui.Shop.gameObject.SetActive(false);
             ui.Hud.gameObject.SetActive(false);
             game.SetActive(false);
 
@@ -226,6 +236,7 @@ namespace Curlaway.Editor
             public StylesScreen Styles;
             public HomeScreen Home;
             public LevelsScreen Levels;
+            public ShopScreen Shop;
             public SettingsScreen Settings;
             public Hud Hud;
             public OnboardingPointer Pointer;
@@ -251,6 +262,7 @@ namespace Curlaway.Editor
             ui.Home = BuildHome(safe, font, style);
             ui.Levels = BuildLevels(safe, font, style);
             ui.Styles = BuildStyles(safe, font, config, style);
+            ui.Shop = BuildShop(safe, font, style);
             ui.Settings = BuildSettings(safe, font, style);
             ui.Hud = BuildGameScreen(safe, font, config, style, out ui.Pointer);
             return ui;
@@ -263,8 +275,8 @@ namespace Curlaway.Editor
             Set(home, "playButton", ButtonWith("PlayButton", screen, font, Strings.Key.Play, style, ButtonFontSize, new Vector2(0.2f, 0.5f), new Vector2(0.8f, 0.58f)));
             Set(home, "levelsButton", ButtonWith("LevelsButton", screen, font, Strings.Key.Levels, style, ButtonFontSize, new Vector2(0.2f, 0.4f), new Vector2(0.8f, 0.48f)));
             Set(home, "stylesButton", ButtonWith("StylesButton", screen, font, Strings.Key.Styles, style, ButtonFontSize, new Vector2(0.2f, 0.3f), new Vector2(0.8f, 0.38f)));
-            Set(home, "settingsButton", ButtonWith("SettingsButton", screen, font, Strings.Key.Settings, style, ButtonFontSize, new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.28f)));
-            Set(home, "quitButton", ButtonWith("QuitButton", screen, font, Strings.Key.Quit, style, ButtonFontSize, new Vector2(0.2f, 0.1f), new Vector2(0.8f, 0.18f)));
+            Set(home, "shopButton", ButtonWith("ShopButton", screen, font, Strings.Key.Shop, style, ButtonFontSize, new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.28f)));
+            Set(home, "settingsButton", ButtonWith("SettingsButton", screen, font, Strings.Key.Settings, style, ButtonFontSize, new Vector2(0.2f, 0.1f), new Vector2(0.8f, 0.18f)));
             return home;
         }
 
@@ -356,6 +368,41 @@ namespace Curlaway.Editor
             return text;
         }
 
+        static ShopScreen BuildShop(Transform parent, Font font, StyleAsset style)
+        {
+            RectTransform screen = ScreenPanel("ShopScreen", parent, style);
+            var shop = screen.gameObject.AddComponent<ShopScreen>();
+            Text title = Label("TitleLabel", screen, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, LabelFontSize, new Vector2(0.2f, 0.89f), new Vector2(0.8f, 0.97f));
+            Localise(title, Strings.Key.Shop);
+
+            RectTransform card = Rect("RemoveAdsCard", screen, new Vector2(0.07f, 0.3f), new Vector2(0.93f, 0.87f));
+            Outline(card, ShopCardRadius, ShopCardAlpha, style).raycastTarget = false;
+            RectTransform picture = Rect("Icon", card, new Vector2(0.2f, 0.63f), new Vector2(0.8f, 0.95f));
+            var icon = picture.gameObject.AddComponent<NoAdsIcon>();
+            icon.raycastTarget = false;
+            Tint(icon, StyleRole.UiText, 1f, style);
+            Localise(FittedLabel("NameLabel", card, font, style, ShopTitleFontSize, 1f, new Vector2(0.04f, 0.5f), new Vector2(0.96f, 0.61f)), Strings.Key.RemoveAds);
+            Localise(FittedLabel("BodyLabel", card, font, style, ShopBodyFontSize, 1f, new Vector2(0.04f, 0.355f), new Vector2(0.96f, 0.5f)), Strings.Key.RemoveAdsBody);
+            var buyMin = new Vector2(0.14f, 0.19f);
+            var buyMax = new Vector2(0.86f, 0.33f);
+            Button buy = ButtonWith("BuyButton", card, font, null, style, LabelFontSize, buyMin, buyMax);
+            // Takes the buy button's place once ads are removed, or while the store has no price.
+            RectTransform status = Rect("StatusBox", card, buyMin, buyMax);
+            Outline(status, PillRadius, ShopQuietAlpha, style).raycastTarget = false;
+            Text statusLabel = FittedLabel("StatusLabel", status, font, style, ButtonFontSize, ShopQuietAlpha, new Vector2(0.06f, 0f), new Vector2(0.94f, 1f));
+            Localise(FittedLabel("NoteLabel", card, font, style, ShopSmallFontSize, ShopQuietAlpha, new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.17f)), Strings.Key.RemoveAdsNote);
+
+            Button restore = OutlineButton("RestoreButton", screen, font, Strings.Key.Restore, style, ButtonFontSize, new Vector2(0.15f, 0.19f), new Vector2(0.85f, 0.27f));
+            Set(shop, "buyButton", buy);
+            Set(shop, "buyLabel", buy.GetComponentInChildren<Text>());
+            Set(shop, "statusBox", status.gameObject);
+            Set(shop, "statusLabel", statusLabel);
+            Set(shop, "restoreButton", restore);
+            Set(shop, "messageLabel", FittedLabel("MessageLabel", screen, font, style, ShopSmallFontSize, 1f, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.18f)));
+            Set(shop, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.04f), new Vector2(0.75f, 0.12f)));
+            return shop;
+        }
+
         static SettingsScreen BuildSettings(Transform parent, Font font, StyleAsset style)
         {
             RectTransform screen = ScreenPanel("SettingsScreen", parent, style);
@@ -363,9 +410,9 @@ namespace Curlaway.Editor
             Button sound = ButtonWith("SoundButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.74f), new Vector2(0.85f, 0.82f));
             Button haptics = ButtonWith("HapticsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.64f), new Vector2(0.85f, 0.72f));
             Button language = ButtonWith("LanguageButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.54f), new Vector2(0.85f, 0.62f));
-            Button removeAds = ButtonWith("RemoveAdsButton", screen, font, null, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
+            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.52f));
             // Last in the column: it shows only in ad consent regions, so hiding it leaves no gap.
-            Button privacy = ButtonWith("PrivacyButton", screen, font, Strings.Key.Privacy, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
+            Button adChoices = ButtonWith("AdChoicesButton", screen, font, Strings.Key.AdChoices, style, ButtonFontSize, new Vector2(0.15f, 0.34f), new Vector2(0.85f, 0.42f));
             Set(settings, "soundButton", sound);
             Set(settings, "soundLabel", sound.GetComponentInChildren<Text>());
             Set(settings, "hapticsButton", haptics);
@@ -373,8 +420,7 @@ namespace Curlaway.Editor
             Set(settings, "languageButton", language);
             Set(settings, "languageLabel", language.GetComponentInChildren<Text>());
             Set(settings, "privacyButton", privacy);
-            Set(settings, "removeAdsButton", removeAds);
-            Set(settings, "removeAdsLabel", removeAds.GetComponentInChildren<Text>());
+            Set(settings, "adChoicesButton", adChoices);
             Set(settings, "backButton", ButtonWith("BackButton", screen, font, Strings.Key.Back, style, ButtonFontSize, new Vector2(0.25f, 0.08f), new Vector2(0.75f, 0.16f)));
             return settings;
         }
@@ -488,6 +534,36 @@ namespace Curlaway.Editor
             Text caption = Label("Caption", rect, font, style, StyleRole.Background, TextAnchor.MiddleCenter, size, Vector2.zero, Vector2.one);
             if (captionKey != null) Localise(caption, captionKey);
             return button;
+        }
+
+        // The same button with an outline instead of a fill, for the second choice on a screen.
+        static Button OutlineButton(string name, Transform parent, Font font, string captionKey, StyleAsset style, int size, Vector2 min, Vector2 max)
+        {
+            RectTransform rect = Rect(name, parent, min, max);
+            OutlineBox outline = Outline(rect, PillRadius, 1f, style);
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = outline;
+            Localise(Label("Caption", rect, font, style, StyleRole.UiText, TextAnchor.MiddleCenter, size, Vector2.zero, Vector2.one), captionKey);
+            return button;
+        }
+
+        static OutlineBox Outline(RectTransform rect, float radius, float alpha, StyleAsset style)
+        {
+            var outline = rect.gameObject.AddComponent<OutlineBox>();
+            SetFloat(outline, "radius", radius);
+            Tint(outline, StyleRole.UiText, alpha, style);
+            return outline;
+        }
+
+        // Shrinks to its box, so a longer translation never loses a line.
+        static Text FittedLabel(string name, Transform parent, Font font, StyleAsset style, int size, float alpha, Vector2 min, Vector2 max)
+        {
+            Text text = PlainLabel(name, parent, font, TextAnchor.MiddleCenter, size, min, max);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = CardFontMinSize;
+            text.resizeTextMaxSize = size;
+            Tint(text, StyleRole.UiText, alpha, style);
+            return text;
         }
 
         static void Localise(Text text, string key)
