@@ -92,6 +92,33 @@ namespace Curlaway.Tests.Gameplay
             }
         }
 
+        // unity/_shared/CROSS-PLATFORM.md section 5: iPhones have no system back, so each screen carries the same arrow.
+        [Test]
+        public void EveryScreenButHome_HasTheBackArrowTopLeft()
+        {
+            // 44 pt on a 360 pt wide phone, where the 1080-unit canvas gives 3 units a point.
+            const float minTapUnits = 132f;
+            EditorSceneManager.OpenScene(GamePath, OpenSceneMode.Single);
+            var buttons = new[]
+            {
+                AssertWired<Hud>().BackButton, AssertWired<LevelsScreen>().BackButton, AssertWired<StylesScreen>().BackButton,
+                AssertWired<ShopScreen>().BackButton, AssertWired<SettingsScreen>().BackButton,
+            };
+            foreach (Button button in buttons)
+            {
+                string where = button.transform.parent.name;
+                Assert.IsInstanceOf<BackArrow>(button.targetGraphic, where);
+                Assert.IsTrue(button.targetGraphic.raycastTarget, where);
+                Assert.IsNull(button.GetComponentInChildren<Text>(true), where + " still has a word on its back button.");
+                var rect = (RectTransform)button.transform;
+                Assert.GreaterOrEqual(rect.sizeDelta.x, minTapUnits, where);
+                Assert.GreaterOrEqual(rect.sizeDelta.y, minTapUnits, where);
+                Assert.AreEqual(0f, rect.anchorMin.x, where);
+                Assert.AreEqual(0f, rect.anchorMax.x, where);
+                if (where != "TopBar") Assert.Greater(rect.anchorMin.y, 0.9f, where);
+            }
+        }
+
         static T AssertWired<T>() where T : Object
         {
             var found = Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
