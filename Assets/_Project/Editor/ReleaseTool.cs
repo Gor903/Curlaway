@@ -196,8 +196,8 @@ namespace Curlaway.Editor
                     ReleaseSettings.Permissions, ReleaseSettings.RemovedPermissions, ReleaseSettings.ActivityClass));
 
             // Test IDs in a store build would serve no paid ads and break AdMob policy.
-            if (!AdIdsBuildStep.HasLiveIds)
-                problems.Add("AdMob IDs are not set: " + string.Join(", ", Curlaway.Ads.AdSettings.RequiredVars) +
+            if (!AdIdsBuildStep.HasLiveIds(Curlaway.Ads.AdIds.Android))
+                problems.Add("AdMob IDs are not set: " + string.Join(", ", Curlaway.Ads.AdIds.Android.RequiredVars) +
                              " must all be in the environment.");
 
             problems.AddRange(VerifyAdsBuildSteps());
