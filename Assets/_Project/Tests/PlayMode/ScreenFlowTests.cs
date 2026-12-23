@@ -234,12 +234,17 @@ namespace Curlaway.Tests.PlayMode
             yield return Click(app.StylesScreen.BackButton);
             Assert.AreEqual(ScreenId.Home, app.Router.Current);
 
+            yield return Click(app.Home.ShopButton);
+            Assert.AreEqual(ScreenId.Shop, app.Router.Current);
+            yield return Click(app.ShopScreen.BackButton);
+            Assert.AreEqual(ScreenId.Home, app.Router.Current);
+
             yield return Click(app.Home.PlayButton);
             Assert.AreEqual(ScreenId.Game, app.Router.Current);
             yield return Click(Object.FindAnyObjectByType<Hud>().BackButton);
             Assert.AreEqual(ScreenId.Home, app.Router.Current);
 
-            foreach (Button open in new[] { app.Home.LevelsButton, app.Home.StylesButton, app.Home.SettingsButton, app.Home.PlayButton })
+            foreach (Button open in new[] { app.Home.LevelsButton, app.Home.StylesButton, app.Home.ShopButton, app.Home.SettingsButton, app.Home.PlayButton })
             {
                 yield return Click(open);
                 Assert.AreNotEqual(ScreenId.Home, app.Router.Current);
@@ -252,14 +257,17 @@ namespace Curlaway.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator QuitButton_OnHome_QuitsTheApp()
+        public IEnumerator BackGesture_OnHome_QuitsTheApp()
         {
             yield return Boot();
             int quits = 0;
             app.QuitApp = () => quits++;
 
-            Assert.IsTrue(app.Home.QuitButton.gameObject.activeInHierarchy);
-            yield return Click(app.Home.QuitButton);
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Press(keyboard.escapeKey);
+            yield return null;
+            Release(keyboard.escapeKey);
+            yield return null;
             Assert.AreEqual(1, quits);
         }
     }

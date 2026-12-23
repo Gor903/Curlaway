@@ -2,6 +2,13 @@ using System;
 
 namespace Curlaway.Ads
 {
+    public enum RestoreResult
+    {
+        Restored,
+        NothingFound,
+        Failed,
+    }
+
     // The one-time Remove ads purchase, behind a seam so the editor and tests never touch a store.
     public interface IPurchaseService
     {
@@ -19,5 +26,11 @@ namespace Curlaway.Ads
         string RemoveAdsPrice { get; }
 
         void BuyRemoveAds();
+
+        // Asks the store for earlier purchases; an owned one also raises RemoveAdsOwned. Apple requires a button for this.
+        void Restore(Action<RestoreResult> onDone);
+
+        // Asks whether the store still lists Remove ads, which a refund ends. Never answers when offline, on an error or in doubt.
+        void CheckRemoveAds(Action<bool> onAnswer);
     }
 }

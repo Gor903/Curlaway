@@ -15,27 +15,23 @@ namespace Curlaway.UI
         [SerializeField] Button languageButton;
         [SerializeField] Text languageLabel;
         [SerializeField] Button privacyButton;
-        [SerializeField] Button removeAdsButton;
-        [SerializeField] Text removeAdsLabel;
+        [SerializeField] Button adChoicesButton;
         [SerializeField] Button backButton;
 
         SaveData data;
-        bool canBuy;
-        string price = "";
 
         public event Action SoundPressed;
         public event Action HapticsPressed;
         public event Action LanguagePressed;
         public event Action PrivacyPressed;
-        public event Action RemoveAdsPressed;
+        public event Action AdChoicesPressed;
         public event Action BackPressed;
 
         public Button SoundButton => soundButton;
         public Button HapticsButton => hapticsButton;
         public Button LanguageButton => languageButton;
         public Button PrivacyButton => privacyButton;
-        public Button RemoveAdsButton => removeAdsButton;
-        public Text RemoveAdsLabel => removeAdsLabel;
+        public Button AdChoicesButton => adChoicesButton;
         public Button BackButton => backButton;
         public Text SoundLabel => soundLabel;
         public Text LanguageLabel => languageLabel;
@@ -46,7 +42,7 @@ namespace Curlaway.UI
             hapticsButton.onClick.AddListener(() => HapticsPressed?.Invoke());
             languageButton.onClick.AddListener(() => LanguagePressed?.Invoke());
             privacyButton.onClick.AddListener(() => PrivacyPressed?.Invoke());
-            removeAdsButton.onClick.AddListener(() => RemoveAdsPressed?.Invoke());
+            adChoicesButton.onClick.AddListener(() => AdChoicesPressed?.Invoke());
             backButton.onClick.AddListener(() => BackPressed?.Invoke());
         }
 
@@ -60,14 +56,11 @@ namespace Curlaway.UI
             Strings.LanguageChanged -= Refresh;
         }
 
-        // canBuyRemoveAds and its price come from the store; the button hides until the store answers.
-        // The privacy button shows only where the ad consent rules call for a way back to the choices.
-        public void Show(SaveData current, bool canBuyRemoveAds, string removeAdsPrice, bool privacyOptions)
+        // Ad choices show only where the consent rules call for a way back to them; the policy link shows everywhere, as Apple asks.
+        public void Show(SaveData current, bool privacyOptions)
         {
             data = current;
-            privacyButton.gameObject.SetActive(privacyOptions);
-            canBuy = canBuyRemoveAds;
-            price = removeAdsPrice ?? "";
+            adChoicesButton.gameObject.SetActive(privacyOptions);
             Refresh();
         }
 
@@ -77,9 +70,6 @@ namespace Curlaway.UI
             soundLabel.text = Strings.Get(Strings.Key.Sound, OnOff(data.sound));
             hapticsLabel.text = Strings.Get(Strings.Key.Haptics, OnOff(data.haptics));
             languageLabel.text = Strings.Get(Strings.Key.Language, LanguageName(data.language));
-            removeAdsButton.gameObject.SetActive(data.adsRemoved || canBuy);
-            removeAdsButton.interactable = !data.adsRemoved && canBuy;
-            removeAdsLabel.text = data.adsRemoved ? Strings.Get(Strings.Key.AdsRemoved) : Strings.Get(Strings.Key.RemoveAds, price);
         }
 
         static string OnOff(bool on)
