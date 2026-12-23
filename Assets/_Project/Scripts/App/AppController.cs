@@ -151,8 +151,11 @@ namespace Curlaway.App
 #else
             hapticsDriver = HapticsDriverOverride ?? new AndroidHapticsDriver();
 #endif
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            Ads = AdServiceOverride ?? new AdMobAdService();
+#if UNITY_IOS && !UNITY_EDITOR
+            Ads = AdServiceOverride ?? new AdMobAdService(new IosTrackingPrompt());
+            Store = PurchaseServiceOverride ?? new StorePurchaseService();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            Ads = AdServiceOverride ?? new AdMobAdService(new NoTrackingPrompt());
             Store = PurchaseServiceOverride ?? new StorePurchaseService();
 #elif UNITY_EDITOR
             Ads = AdServiceOverride ?? new EditorAdService();

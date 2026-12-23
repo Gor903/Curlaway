@@ -18,11 +18,14 @@ namespace Curlaway.Ads
         readonly Dictionary<RewardedPlacement, AdRetry> rewardedRetries = new Dictionary<RewardedPlacement, AdRetry>();
         readonly AdRetry interstitialRetry = new AdRetry();
         readonly AdRetry consentRetry = new AdRetry();
+        readonly ITrackingPrompt tracking;
         InterstitialAd interstitial;
         bool loadingInterstitial;
         bool started;
 
         public event Action ReadinessChanged;
+
+        public AdMobAdService(ITrackingPrompt tracking) => this.tracking = tracking;
 
         public void Init()
         {
@@ -60,12 +63,12 @@ namespace Curlaway.Ads
         {
             if (started || !ConsentInformation.CanRequestAds()) return;
             started = true;
-            MobileAds.Initialize(_ => OnMain(() =>
+            tracking.Ask(() => MobileAds.Initialize(_ => OnMain(() =>
             {
                 LoadInterstitial();
                 foreach (RewardedPlacement placement in Enum.GetValues(typeof(RewardedPlacement)))
                     LoadRewarded(placement);
-            }));
+            })));
         }
 
         public bool IsRewardedReady(RewardedPlacement placement) =>
