@@ -13,6 +13,8 @@ namespace Curlaway.Ads
         readonly AdSettings settings = AdSettings.Load();
         readonly Dictionary<RewardedPlacement, RewardedAd> rewarded = new Dictionary<RewardedPlacement, RewardedAd>();
         readonly HashSet<RewardedPlacement> loadingRewarded = new HashSet<RewardedPlacement>();
+        readonly Dictionary<RewardedPlacement, AdRetry> rewardedRetries = new Dictionary<RewardedPlacement, AdRetry>();
+        readonly AdRetry interstitialRetry = new AdRetry();
         InterstitialAd interstitial;
         bool loadingInterstitial;
         bool started;
@@ -69,7 +71,14 @@ namespace Curlaway.Ads
             RewardedAd.Load(settings.RewardedId(placement), new AdRequest(), (ad, error) => OnMain(() =>
             {
                 loadingRewarded.Remove(placement);
-                if (ad == null) return;
+                if (!rewardedRetries.TryGetValue(placement, out AdRetry retry))
+                    rewardedRetries[placement] = retry = new AdRetry();
+                if (ad == null)
+                {
+                    RetryLater(retry, () => LoadRewarded(placement));
+                    return;
+                }
+                retry.NoteLoaded();
                 rewarded[placement] = ad;
                 ReadinessChanged?.Invoke();
             }));
@@ -82,10 +91,24 @@ namespace Curlaway.Ads
             InterstitialAd.Load(settings.Interstitial, new AdRequest(), (ad, error) => OnMain(() =>
             {
                 loadingInterstitial = false;
-                if (ad == null) return;
+                if (ad == null)
+                {
+                    RetryLater(interstitialRetry, LoadInterstitial);
+                    return;
+                }
+                interstitialRetry.NoteLoaded();
                 interstitial = ad;
                 ReadinessChanged?.Invoke();
             }));
+        }
+
+        // No network or no ad to serve is often brief, so a failed load is never the last one of the session.
+        static async void RetryLater(AdRetry retry, Action load)
+        {
+            if (!retry.TrySchedule(out float delay)) return;
+            await Awaitable.WaitForSecondsAsync(delay);
+            retry.NoteWaitOver();
+            load();
         }
 
         public void ShowRewarded(RewardedPlacement placement, Action<bool> onDone)
