@@ -117,6 +117,32 @@ namespace Curlaway.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RefundedRemoveAds_BringsAdsBackOnTheSecondLaunch()
+        {
+            yield return BootWithAds();
+            yield return Click(app.Home.ShopButton);
+            yield return Click(app.ShopScreen.BuyButton);
+
+            store.StillListed = false;
+            yield return Reload();
+            Assert.IsTrue(ReadSave().adsRemoved, "One answer is not enough.");
+            yield return Reload();
+            Assert.IsFalse(ReadSave().adsRemoved);
+            Assert.IsFalse(app.Progress.Data.adsRemoved);
+        }
+
+        [UnityTest]
+        public IEnumerator RemoveAds_StaysWhenTheStoreGivesNoAnswer()
+        {
+            yield return BootWithAds();
+            yield return Click(app.Home.ShopButton);
+            yield return Click(app.ShopScreen.BuyButton);
+
+            for (int i = 0; i < Progress.MissingLaunchesBeforeAdsReturn + 1; i++) yield return Reload();
+            Assert.IsTrue(ReadSave().adsRemoved);
+        }
+
+        [UnityTest]
         public IEnumerator Restore_WithAnEarlierPurchase_RemovesAds()
         {
             yield return BootWithAds();

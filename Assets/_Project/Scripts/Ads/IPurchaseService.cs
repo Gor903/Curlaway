@@ -29,5 +29,8 @@ namespace Curlaway.Ads
 
         // Asks the store for earlier purchases; an owned one also raises RemoveAdsOwned. Apple requires a button for this.
         void Restore(Action<RestoreResult> onDone);
+
+        // Asks whether the store still lists Remove ads, which a refund ends. Never answers when offline, on an error or in doubt.
+        void CheckRemoveAds(Action<bool> onAnswer);
     }
 }

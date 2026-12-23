@@ -85,6 +85,15 @@ namespace Curlaway.Ads
         public static RestoreResult ResultWhenEmpty(bool productLoaded, bool online) =>
             productLoaded && online ? RestoreResult.NothingFound : RestoreResult.Failed;
 
+        // IAP cannot tell an empty answer from a failed one, so Google Play is asked directly. Apple's purchases are left as they are.
+        public void CheckRemoveAds(Action<bool> onAnswer)
+        {
+#if UNITY_ANDROID
+            if (Application.internetReachability == NetworkReachability.NotReachable) return;
+            PlayOwnershipCheck.Run(PurchaseIds.RemoveAds, onAnswer);
+#endif
+        }
+
         // The answer can come from more than one callback; only the first one counts.
         void FinishRestore(RestoreResult result)
         {

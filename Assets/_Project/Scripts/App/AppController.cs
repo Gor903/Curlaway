@@ -46,6 +46,8 @@ namespace Curlaway.App
         HapticsService haptics;
         IHapticsDriver hapticsDriver;
         InterstitialPacing pacing;
+        // Set once the store has shown the purchase this launch; a later answer without it is then not believed.
+        bool removeAdsSeen;
 
         public Progress Progress { get; private set; }
         public SaveService<SaveData> Save { get; private set; }
@@ -173,6 +175,7 @@ namespace Curlaway.App
             game.ReviveAdRequested += WatchReviveAd;
             Ads.Init();
             Store.Init();
+            if (Progress.Data.adsRemoved) Store.CheckRemoveAds(OnRemoveAdsChecked);
             RefreshAdOffers();
         }
 
@@ -229,8 +232,23 @@ namespace Curlaway.App
 
         void OnRemoveAdsOwned()
         {
-            if (Progress.Data.adsRemoved) return;
-            Progress.Data.adsRemoved = true;
+            removeAdsSeen = true;
+            if (Progress.Data.adsRemoved && Progress.Data.removeAdsMissing == 0) return;
+            Progress.GrantRemoveAds();
+            SaveNow();
+            RefreshStoreOffer();
+        }
+
+        // A refund takes the purchase back out of the store, and the saved copy has to follow.
+        void OnRemoveAdsChecked(bool listed)
+        {
+            if (listed)
+            {
+                OnRemoveAdsOwned();
+                return;
+            }
+            if (removeAdsSeen) return;
+            Progress.NoteRemoveAdsMissing();
             SaveNow();
             RefreshStoreOffer();
         }
