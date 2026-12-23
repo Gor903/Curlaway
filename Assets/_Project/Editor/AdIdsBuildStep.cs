@@ -16,6 +16,7 @@ namespace Curlaway.Editor
         const string PluginSettingsType = "GoogleMobileAds.Editor.GoogleMobileAdsSettings, GoogleMobileAds.Editor";
         const string PluginAndroidAppIdField = "adMobAndroidAppId";
         const string PluginIosAppIdField = "adMobIOSAppId";
+        public const string PluginTrackingField = "userTrackingUsageDescription";
 
         // Before the plugin's manifest step (order 0), which reads the app ID written here.
         public int callbackOrder => -10;
@@ -32,12 +33,27 @@ namespace Curlaway.Editor
             File.WriteAllText(IdsPath, JsonUtility.ToJson(ids));
             AssetDatabase.ImportAsset(IdsPath);
 
-            SetPluginAppId(target == BuildTarget.iOS ? PluginIosAppIdField : PluginAndroidAppIdField,
+            SetPluginField(target == BuildTarget.iOS ? PluginIosAppIdField : PluginAndroidAppIdField,
                 AdSettings.AppIdFrom(Environment.GetEnvironmentVariable, platform));
+            // The plugin copies this into Info.plist as NSUserTrackingUsageDescription.
+            if (target == BuildTarget.iOS) SetPluginField(PluginTrackingField, AdSettings.TrackingUsageDescription);
         }
 
-        // The plugin's settings class is internal, so its one field is set through serialization.
-        static void SetPluginAppId(string fieldName, string appId)
+        public static bool PluginHasField(string fieldName)
+        {
+            ScriptableObject settings = ScriptableObject.CreateInstance(Type.GetType(PluginSettingsType, true));
+            try
+            {
+                return new SerializedObject(settings).FindProperty(fieldName) != null;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        // The plugin's settings class is internal, so its fields are set through serialization.
+        static void SetPluginField(string fieldName, string value)
         {
             var settings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(PluginSettingsPath);
             if (settings == null)
@@ -50,7 +66,7 @@ namespace Curlaway.Editor
             var serialized = new SerializedObject(settings);
             SerializedProperty field = serialized.FindProperty(fieldName)
                 ?? throw new BuildFailedException($"Google Mobile Ads settings have no '{fieldName}' field; the plugin changed.");
-            field.stringValue = appId;
+            field.stringValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
         }

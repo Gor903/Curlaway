@@ -11,6 +11,10 @@ namespace Curlaway.Ads
 
         public const string PrivacyPolicyUrl = "https://curlaway-privacy.gor-beglaryan-rw.workers.dev/";
 
+        // Apple shows this sentence in the tracking prompt; an iOS build without it crashes when the prompt opens.
+        public const string TrackingUsageDescription =
+            "This lets Google show you ads that are more relevant to you. The game plays the same either way.";
+
         public string Interstitial = AdIds.Current.TestInterstitialId;
         // One unit per placement, so AdMob reports each placement's earnings on its own.
         public string RewardedHint = AdIds.Current.TestRewardedId;
