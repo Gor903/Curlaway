@@ -21,6 +21,8 @@ namespace Curlaway.Core
         public string[] rewardedStyles = new string[0];
         // Cached Remove ads purchase, so an offline launch still shows no interstitials.
         public bool adsRemoved;
+        // Launches in a row on which the store clearly answered that the purchase is not there.
+        public int removeAdsMissing;
     }
 
     [Serializable]
@@ -65,6 +67,7 @@ namespace Curlaway.Core
                 language = loaded.language ?? "",
                 rewardedStyles = CleanNames(loaded.rewardedStyles),
                 adsRemoved = loaded.adsRemoved,
+                removeAdsMissing = Math.Max(0, loaded.removeAdsMissing),
             };
         }
 
@@ -96,9 +99,26 @@ namespace Curlaway.Core
         readonly int[] chapterStart;
         readonly int[] chapterSize;
 
+        // The store may answer from its own saved copy, so one answer alone never takes the purchase away.
+        public const int MissingLaunchesBeforeAdsReturn = 2;
+
         public SaveData Data { get; }
         public int LevelCount { get; }
         public int ChapterCount => chapterSize.Length;
+
+        public void GrantRemoveAds()
+        {
+            Data.adsRemoved = true;
+            Data.removeAdsMissing = 0;
+        }
+
+        // Called at most once per launch, and only on a clear answer from the store.
+        public void NoteRemoveAdsMissing()
+        {
+            if (!Data.adsRemoved || ++Data.removeAdsMissing < MissingLaunchesBeforeAdsReturn) return;
+            Data.adsRemoved = false;
+            Data.removeAdsMissing = 0;
+        }
 
         public Progress(SaveData data, ProgressConfig config, IReadOnlyList<int> chapterSizes)
         {

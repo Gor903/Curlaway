@@ -26,5 +26,7 @@ namespace Curlaway.Ads
         public void BuyRemoveAds() { }
 
         public void Restore(Action<RestoreResult> onDone) => onDone?.Invoke(RestoreResult.Failed);
+
+        public void CheckRemoveAds(Action<bool> onAnswer) { }
     }
 }
