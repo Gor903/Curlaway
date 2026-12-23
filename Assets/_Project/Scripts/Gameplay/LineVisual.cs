@@ -27,6 +27,10 @@ namespace Curlaway.Gameplay
         float widthScale = 1f;
         bool pressed;
         float arrowLength;
+        // Full width, then down to a point where the body meets the chevron. One curve is moved about, so nothing allocates per frame.
+        readonly AnimationCurve bodyWidth = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f));
+        int shownPoints;
+        Vector2 shownOffset;
 
         public Line Line { get; private set; }
         public SlideOut Slide { get; private set; }
@@ -72,6 +76,7 @@ namespace Curlaway.Gameplay
         public void Bind(Line line, int boardWidth, int boardHeight, StyleAsset style)
         {
             Line = line;
+            shownPoints = 0;
             Slide = new SlideOut(line, boardWidth, boardHeight, Mathf.Max(1, style.arcSegments), config.slideMargin, config.HeadStraight);
             if (buffer.Length < Slide.MaxFramePoints) buffer = new Vec2[Slide.MaxFramePoints];
             bodyColor = style.Accent(line.Id);
@@ -116,7 +121,10 @@ namespace Curlaway.Gameplay
             body.widthMultiplier = width * scale;
             head.widthMultiplier = width * scale;
             outline.widthMultiplier = (width + 2f * config.arrowOutlineWidth) * scale;
+            if (scale == widthScale) return;
             widthScale = scale;
+            // A wider chevron reaches further back, so the body has to stop sooner.
+            if (shownPoints > 0) Draw();
         }
 
         // The body takes the foreground colour while a finger is on the line.
@@ -146,20 +154,60 @@ namespace Curlaway.Gameplay
             renderer.endColor = color;
         }
 
-        // The body runs the whole path to the tip; the chevron's arms open back over its straight last stretch.
         void Show(int n, Vector2 offset)
         {
-            body.positionCount = n;
-            for (int k = 0; k < n; k++)
-                body.SetPosition(k, new Vector3(buffer[k].X + offset.x, buffer[k].Y + offset.y, 0f));
+            shownPoints = n;
+            shownOffset = offset;
+            Draw();
+        }
 
-            Chevron.Build(buffer[n - 1], Line.HeadDirection, arrowLength, config.arrowSize * 0.5f, chevron);
+        // The body stops against the inside of the chevron, whose arms open back over its straight last stretch:
+        // running on to the tip would show it through the head whenever the line fades.
+        void Draw()
+        {
+            Vec2 tip = buffer[shownPoints - 1];
+            Vec2 dir = Vec2.Of(Line.HeadDirection);
+            float halfSpan = config.arrowSize * 0.5f;
+            Chevron.BodyEnd(arrowLength, halfSpan, width * widthScale * 0.5f, out float point, out float shoulder);
+
+            int kept = shownPoints - 1;
+            while (kept > 1 && Vec2.Distance(buffer[kept - 1], tip) < shoulder + LineShape.MinGap) kept--;
+            Vec2 last = buffer[kept - 1];
+            float gap = Vec2.Distance(last, tip) - shoulder;
+            float before = kept > 1 ? Vec2.Distance(buffer[kept - 2], last) : 0f;
+            // A wide line's shoulder can land just past a turn; the long step into that turn is then split,
+            // or Unity's LineRenderer flattens the short one after it and skews the body's end (see LineShape.MaxStepRatio).
+            bool split = before > gap * LineShape.MaxStepRatio;
+            int count = 0;
+            body.positionCount = kept + (split ? 3 : 2);
+            for (int k = 0; k < kept - 1; k++) body.SetPosition(count++, Place(buffer[k]));
+            if (split) body.SetPosition(count++, Place(last + (buffer[kept - 2] - last) * (gap * LineShape.MaxStepRatio / before)));
+            body.SetPosition(count++, Place(last));
+            body.SetPosition(count++, Place(tip - dir * shoulder));
+            body.SetPosition(count, Place(tip - dir * point));
+            ShapeBodyWidth((shoulder - point) / (Slide.BodyLength - point));
+
+            Chevron.Build(tip, Line.HeadDirection, arrowLength, halfSpan, chevron);
             for (int k = 0; k < 3; k++)
             {
-                var p = new Vector3(chevron[k].X + offset.x, chevron[k].Y + offset.y, 0f);
+                Vector3 p = Place(chevron[k]);
                 head.SetPosition(k, p);
                 outline.SetPosition(k, p);
             }
+        }
+
+        // taper is the part of the body's length, at its head end, that narrows.
+        void ShapeBodyWidth(float taper)
+        {
+            taper = Mathf.Max(taper, 1e-5f);
+            bodyWidth.MoveKey(1, new Keyframe(1f - taper, 1f, 0f, -1f / taper));
+            bodyWidth.MoveKey(2, new Keyframe(1f, 0f, -1f / taper, 0f));
+            body.widthCurve = bodyWidth;
+        }
+
+        Vector3 Place(Vec2 p)
+        {
+            return new Vector3(p.X + shownOffset.x, p.Y + shownOffset.y, 0f);
         }
     }
 }

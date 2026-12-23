@@ -44,23 +44,17 @@ namespace Curlaway.UI
 
                 arrow.Clear();
                 for (int i = 0; i < 3; i++) arrow.Add(Place(chevron[i], origin, scale));
-                AddStrip(vh, arrow, halfOutline, style.Outline);
+                StripMesh.Add(vh, arrow, halfOutline, Faded(style.Outline));
 
                 points.Clear();
                 foreach (Vec2 p in path.Points) points.Add(Place(p, origin, scale));
-                AddStrip(vh, points, halfBody, style.Accent(line.Id));
-                AddStrip(vh, arrow, halfBody, style.Foreground);
+                StripMesh.AddArrow(vh, points, arrow, halfBody, Faded(style.Accent(line.Id)), Faded(style.Foreground));
             }
         }
 
         static Vector2 Place(Vec2 p, Vector2 origin, float scale)
         {
             return origin + new Vector2(p.X, p.Y) * scale;
-        }
-
-        void AddStrip(VertexHelper vh, List<Vector2> points, float half, Color c)
-        {
-            StripMesh.Add(vh, points, half, Faded(c));
         }
 
         Color Faded(Color c)
