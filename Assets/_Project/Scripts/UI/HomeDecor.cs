@@ -122,10 +122,9 @@ namespace Curlaway.UI
 
                 points.Clear();
                 foreach (Vec2 p in edgePaths[i].Points) points.Add(Place(p + drift, origin, cell));
-                StripMesh.Add(vh, points, halfWidth * cell, tone);
                 arrow.Clear();
                 foreach (Vec2 p in edgeHeads[i]) arrow.Add(Place(p + drift, origin, cell));
-                StripMesh.Add(vh, arrow, halfWidth * cell, tone);
+                StripMesh.AddArrow(vh, points, arrow, halfWidth * cell, tone, tone);
             }
         }
 
@@ -167,8 +166,7 @@ namespace Curlaway.UI
                 arrow.Clear();
                 for (int k = 0; k < 3; k++) arrow.Add(Place(chevron[k], origin, scale));
                 StripMesh.Add(vh, arrow, halfOutline, Faded(style.Outline, alpha));
-                StripMesh.Add(vh, points, halfBody, Faded(style.Accent(line.Id), alpha));
-                StripMesh.Add(vh, arrow, halfBody, Faded(style.Foreground, alpha));
+                StripMesh.AddArrow(vh, points, arrow, halfBody, Faded(style.Accent(line.Id), alpha), Faded(style.Foreground, alpha));
                 headLength = config.HeadStraight;
             }
         }

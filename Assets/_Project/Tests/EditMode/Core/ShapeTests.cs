@@ -200,6 +200,23 @@ namespace Curlaway.Tests.Core
         }
 
         [Test]
+        public void BodyEndsAgainstTheInsideOfTheArms()
+        {
+            // A 3-4-5 chevron: the arms' inner edges cross 5/3 half widths behind the tip and are one half width out 3 behind it.
+            Chevron.BodyEnd(0.24f, 0.18f, 0.03f, out float point, out float shoulder);
+            Assert.AreEqual(0.05f, point, Tol);
+            Assert.AreEqual(0.09f, shoulder, Tol);
+        }
+
+        [Test]
+        public void BodyEndStaysWithinTheChevron()
+        {
+            Chevron.BodyEnd(0.24f, 0.18f, 0.2f, out float point, out float shoulder);
+            Assert.AreEqual(0.24f, shoulder, Tol);
+            Assert.LessOrEqual(point, shoulder);
+        }
+
+        [Test]
         public void SliceAndPointAtFollowTheLength()
         {
             var p = new Polyline(new[] { new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 2) });
