@@ -180,12 +180,13 @@ namespace Curlaway.App
         void BetweenLevels(System.Action proceed)
         {
             double now = Time.realtimeSinceStartupAsDouble;
-            if (!pacing.ShouldShow(game.LevelIndex + 1, now, Progress.Data.adsRemoved) || !Ads.IsInterstitialReady)
+            if (!pacing.ShouldShow(game.LevelIndex + 1, now, Progress.Data.adsRemoved))
             {
                 proceed();
                 return;
             }
-            pacing.NoteInterstitialShown(now);
+            // With no ad ready the call below only drops an expired one, asks for a new one and moves on, so nothing counts as shown.
+            if (Ads.IsInterstitialReady) pacing.NoteInterstitialShown(now);
             Ads.ShowInterstitial(proceed);
         }
 
@@ -209,8 +210,8 @@ namespace Curlaway.App
 
         void ShowRewarded(RewardedPlacement placement, System.Action reward)
         {
-            if (!Ads.IsRewardedReady(placement)) return;
-            pacing.NoteRewardedShown(Time.realtimeSinceStartupAsDouble);
+            // An expired ad still goes through, which is what gets it replaced.
+            if (Ads.IsRewardedReady(placement)) pacing.NoteRewardedShown(Time.realtimeSinceStartupAsDouble);
             Ads.ShowRewarded(placement, earned =>
             {
                 if (earned) reward();
