@@ -106,6 +106,24 @@ namespace Curlaway.Core
             points[1] = tip;
             points[2] = back - side * halfSpan;
         }
+
+        // How far a body laid just against the arms reaches under them, in half widths: enough to hide a seam, too little to see.
+        const float Tuck = 0.02f;
+
+        // Where a body must end so it meets the inside of the arms instead of running under them, both measured back from the tip:
+        // it keeps its full width up to shoulder, then narrows to nothing at point.
+        public static void BodyEnd(float length, float halfSpan, float halfWidth, out float point, out float shoulder)
+        {
+            if (halfSpan <= 0f)
+            {
+                point = shoulder = 0f;
+                return;
+            }
+            float arm = (float)Math.Sqrt(length * length + halfSpan * halfSpan);
+            point = halfWidth * (arm / halfSpan - Tuck);
+            shoulder = Math.Min(length, point + halfWidth * length / halfSpan);
+            point = Math.Min(point, shoulder);
+        }
     }
 
     // A line leaving the board: the body follows its own curve, then runs straight off past the edge.
