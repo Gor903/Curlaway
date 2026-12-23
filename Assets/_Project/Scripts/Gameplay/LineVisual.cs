@@ -172,10 +172,19 @@ namespace Curlaway.Gameplay
 
             int kept = shownPoints - 1;
             while (kept > 1 && Vec2.Distance(buffer[kept - 1], tip) < shoulder + LineShape.MinGap) kept--;
-            body.positionCount = kept + 2;
-            for (int k = 0; k < kept; k++) body.SetPosition(k, Place(buffer[k]));
-            body.SetPosition(kept, Place(tip - dir * shoulder));
-            body.SetPosition(kept + 1, Place(tip - dir * point));
+            Vec2 last = buffer[kept - 1];
+            float gap = Vec2.Distance(last, tip) - shoulder;
+            float before = kept > 1 ? Vec2.Distance(buffer[kept - 2], last) : 0f;
+            // A wide line's shoulder can land just past a turn; the long step into that turn is then split,
+            // or Unity's LineRenderer flattens the short one after it and skews the body's end (see LineShape.MaxStepRatio).
+            bool split = before > gap * LineShape.MaxStepRatio;
+            int count = 0;
+            body.positionCount = kept + (split ? 3 : 2);
+            for (int k = 0; k < kept - 1; k++) body.SetPosition(count++, Place(buffer[k]));
+            if (split) body.SetPosition(count++, Place(last + (buffer[kept - 2] - last) * (gap * LineShape.MaxStepRatio / before)));
+            body.SetPosition(count++, Place(last));
+            body.SetPosition(count++, Place(tip - dir * shoulder));
+            body.SetPosition(count, Place(tip - dir * point));
             ShapeBodyWidth((shoulder - point) / (Slide.BodyLength - point));
 
             Chevron.Build(tip, Line.HeadDirection, arrowLength, halfSpan, chevron);
