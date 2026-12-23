@@ -21,6 +21,27 @@ namespace Curlaway.Ads
 
         public string RemoveAdsPrice => Price;
 
-        public void BuyRemoveAds() => RemoveAdsOwned?.Invoke();
+        // Off by default, like a new player; tests turn it on to stand in for a purchase made on another phone.
+        public bool BoughtBefore { get; set; }
+
+        // Null gives no answer, like a store that cannot be reached; tests set it to stand in for a kept or refunded purchase.
+        public bool? StillListed { get; set; }
+
+        public void CheckRemoveAds(Action<bool> onAnswer)
+        {
+            if (StillListed.HasValue) onAnswer?.Invoke(StillListed.Value);
+        }
+
+        public void BuyRemoveAds()
+        {
+            BoughtBefore = true;
+            RemoveAdsOwned?.Invoke();
+        }
+
+        public void Restore(Action<RestoreResult> onDone)
+        {
+            if (BoughtBefore) RemoveAdsOwned?.Invoke();
+            onDone?.Invoke(BoughtBefore ? RestoreResult.Restored : RestoreResult.NothingFound);
+        }
     }
 }

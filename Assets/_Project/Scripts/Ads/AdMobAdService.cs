@@ -10,9 +10,14 @@ namespace Curlaway.Ads
     // AdMob behind the seam: one rewarded unit per placement and one interstitial, all held until UMP allows ad requests.
     public sealed class AdMobAdService : IAdService
     {
+        const float RetryCheckSeconds = 1f;
+
         readonly AdSettings settings = AdSettings.Load();
         readonly Dictionary<RewardedPlacement, RewardedAd> rewarded = new Dictionary<RewardedPlacement, RewardedAd>();
         readonly HashSet<RewardedPlacement> loadingRewarded = new HashSet<RewardedPlacement>();
+        readonly Dictionary<RewardedPlacement, AdRetry> rewardedRetries = new Dictionary<RewardedPlacement, AdRetry>();
+        readonly AdRetry interstitialRetry = new AdRetry();
+        readonly AdRetry consentRetry = new AdRetry();
         InterstitialAd interstitial;
         bool loadingInterstitial;
         bool started;
@@ -22,13 +27,22 @@ namespace Curlaway.Ads
         public void Init()
         {
             MobileAdsEventExecutor.Initialize();
+            UpdateConsent();
 
+            // Consent given in an earlier session already allows requests, so ads need not wait for the round-trip.
+            StartIfAllowed();
+        }
+
+        void UpdateConsent()
+        {
             ConsentInformation.Update(new ConsentRequestParameters(), updateError => OnMain(() =>
             {
                 ReadinessChanged?.Invoke();
                 if (updateError != null)
                 {
                     StartIfAllowed();
+                    // A first launch with no internet has no earlier consent to go by, and without an answer no ad may load.
+                    if (!started) RetryLater(consentRetry, UpdateConsent);
                     return;
                 }
                 ConsentForm.LoadAndShowConsentFormIfRequired(_ => OnMain(() =>
@@ -37,9 +51,6 @@ namespace Curlaway.Ads
                     ReadinessChanged?.Invoke();
                 }));
             }));
-
-            // Consent given in an earlier session already allows requests, so ads need not wait for the round-trip.
-            StartIfAllowed();
         }
 
         // The SDK calls back on its own threads; the game's UI and state are main-thread only.
@@ -69,7 +80,14 @@ namespace Curlaway.Ads
             RewardedAd.Load(settings.RewardedId(placement), new AdRequest(), (ad, error) => OnMain(() =>
             {
                 loadingRewarded.Remove(placement);
-                if (ad == null) return;
+                if (!rewardedRetries.TryGetValue(placement, out AdRetry retry))
+                    rewardedRetries[placement] = retry = new AdRetry();
+                if (ad == null)
+                {
+                    RetryLater(retry, () => LoadRewarded(placement));
+                    return;
+                }
+                retry.NoteLoaded();
                 rewarded[placement] = ad;
                 ReadinessChanged?.Invoke();
             }));
@@ -82,10 +100,26 @@ namespace Curlaway.Ads
             InterstitialAd.Load(settings.Interstitial, new AdRequest(), (ad, error) => OnMain(() =>
             {
                 loadingInterstitial = false;
-                if (ad == null) return;
+                if (ad == null)
+                {
+                    RetryLater(interstitialRetry, LoadInterstitial);
+                    return;
+                }
+                interstitialRetry.NoteLoaded();
                 interstitial = ad;
                 ReadinessChanged?.Invoke();
             }));
+        }
+
+        static bool Online => Application.internetReachability != NetworkReachability.NotReachable;
+
+        // No network or no ad to serve is often brief, so a failed load is never the last one of the session.
+        static async void RetryLater(AdRetry retry, Action load)
+        {
+            if (!retry.TrySchedule(Online)) return;
+            do await Awaitable.WaitForSecondsAsync(RetryCheckSeconds);
+            while (!retry.Tick(RetryCheckSeconds, Online));
+            load();
         }
 
         public void ShowRewarded(RewardedPlacement placement, Action<bool> onDone)

@@ -3,6 +3,7 @@ using Curlaway.Ads;
 using Curlaway.App;
 using Curlaway.Core;
 using Curlaway.Gameplay;
+using Curlaway.UI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -13,12 +14,13 @@ namespace Curlaway.Tests.PlayMode
     public class AdsTests : GameTestFixture
     {
         EditorAdService ads;
+        EditorPurchaseService store;
 
         IEnumerator BootWithAds(int cleared = 0, int hints = -1, bool privacyOptions = false)
         {
             ads = new EditorAdService { PrivacyOptionsRequired = privacyOptions };
             AppController.AdServiceOverride = ads;
-            AppController.PurchaseServiceOverride = new EditorPurchaseService();
+            AppController.PurchaseServiceOverride = store = new EditorPurchaseService();
             yield return Boot(cleared, hints);
         }
 
@@ -102,42 +104,114 @@ namespace Curlaway.Tests.PlayMode
         public IEnumerator RemoveAds_Purchase_IsSavedAndStopsInterstitials()
         {
             yield return BootWithAds();
-            yield return Click(app.Home.SettingsButton);
-            Assert.IsTrue(app.Settings.RemoveAdsButton.interactable);
-            Assert.AreEqual(Strings.Get(Strings.Key.RemoveAds, EditorPurchaseService.Price), app.Settings.RemoveAdsLabel.text);
+            yield return Click(app.Home.ShopButton);
+            Assert.AreEqual(ScreenId.Shop, app.Router.Current);
+            Assert.IsFalse(app.ShopScreen.StatusBox.activeInHierarchy);
+            Assert.AreEqual(EditorPurchaseService.Price, app.ShopScreen.BuyLabel.text);
 
-            yield return Click(app.Settings.RemoveAdsButton);
+            yield return Click(app.ShopScreen.BuyButton);
 
             Assert.IsTrue(app.Progress.Data.adsRemoved);
             Assert.IsTrue(ReadSave().adsRemoved);
-            Assert.IsFalse(app.Settings.RemoveAdsButton.interactable);
-            Assert.AreEqual(Strings.Get(Strings.Key.AdsRemoved), app.Settings.RemoveAdsLabel.text);
+            AssertShowsOwned();
         }
 
         [UnityTest]
-        public IEnumerator NoStore_HidesRemoveAds()
+        public IEnumerator RefundedRemoveAds_BringsAdsBackOnTheSecondLaunch()
+        {
+            yield return BootWithAds();
+            yield return Click(app.Home.ShopButton);
+            yield return Click(app.ShopScreen.BuyButton);
+
+            store.StillListed = false;
+            yield return Reload();
+            Assert.IsTrue(ReadSave().adsRemoved, "One answer is not enough.");
+            yield return Reload();
+            Assert.IsFalse(ReadSave().adsRemoved);
+            Assert.IsFalse(app.Progress.Data.adsRemoved);
+        }
+
+        [UnityTest]
+        public IEnumerator RemoveAds_StaysWhenTheStoreGivesNoAnswer()
+        {
+            yield return BootWithAds();
+            yield return Click(app.Home.ShopButton);
+            yield return Click(app.ShopScreen.BuyButton);
+
+            for (int i = 0; i < Progress.MissingLaunchesBeforeAdsReturn + 1; i++) yield return Reload();
+            Assert.IsTrue(ReadSave().adsRemoved);
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_WithAnEarlierPurchase_RemovesAds()
+        {
+            yield return BootWithAds();
+            store.BoughtBefore = true;
+            yield return Click(app.Home.ShopButton);
+
+            yield return Click(app.ShopScreen.RestoreButton);
+
+            Assert.IsTrue(ReadSave().adsRemoved);
+            AssertShowsOwned();
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_WithNoPurchase_SaysSo_AndForgetsItOnReopen()
+        {
+            yield return BootWithAds();
+            yield return Click(app.Home.ShopButton);
+
+            yield return Click(app.ShopScreen.RestoreButton);
+
+            Assert.IsFalse(app.Progress.Data.adsRemoved);
+            Assert.AreEqual(Strings.Get(Strings.Key.RestoreNothing), app.ShopScreen.MessageLabel.text);
+            Assert.IsTrue(app.ShopScreen.BuyButton.gameObject.activeInHierarchy);
+
+            yield return Click(app.ShopScreen.BackButton);
+            yield return Click(app.Home.ShopButton);
+            Assert.IsEmpty(app.ShopScreen.MessageLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator NoStore_OffersNoPurchase_AndRestoreSaysWhy()
         {
             yield return Boot();
-            yield return Click(app.Home.SettingsButton);
-            Assert.IsFalse(app.Settings.RemoveAdsButton.gameObject.activeInHierarchy);
-            Assert.IsFalse(app.Settings.PrivacyButton.gameObject.activeInHierarchy, "No consent region, no privacy button.");
+            yield return Click(app.Home.ShopButton);
+            Assert.IsFalse(app.ShopScreen.BuyButton.gameObject.activeInHierarchy);
+            Assert.AreEqual(Strings.Get(Strings.Key.ShopUnavailable), app.ShopScreen.StatusLabel.text);
+
+            yield return Click(app.ShopScreen.RestoreButton);
+            Assert.AreEqual(Strings.Get(Strings.Key.RestoreFailed), app.ShopScreen.MessageLabel.text);
         }
 
         [UnityTest]
-        public IEnumerator ConsentRegion_ShowsPrivacyButton()
+        public IEnumerator ConsentRegion_ShowsAdChoices()
         {
             yield return BootWithAds(privacyOptions: true);
             yield return Click(app.Home.SettingsButton);
-            Assert.IsTrue(app.Settings.PrivacyButton.gameObject.activeInHierarchy);
-            Assert.IsTrue(app.Settings.PrivacyButton.interactable);
+            Assert.IsTrue(app.Settings.AdChoicesButton.gameObject.activeInHierarchy);
+            Assert.IsTrue(app.Settings.AdChoicesButton.interactable);
         }
 
         [UnityTest]
-        public IEnumerator NoConsentRegion_HidesPrivacyButton()
+        public IEnumerator NoConsentRegion_HidesAdChoices_ButPolicyLinkStillOpens()
         {
             yield return BootWithAds();
+            string opened = null;
+            app.OpenUrl = url => opened = url;
             yield return Click(app.Home.SettingsButton);
-            Assert.IsFalse(app.Settings.PrivacyButton.gameObject.activeInHierarchy);
+            Assert.IsFalse(app.Settings.AdChoicesButton.gameObject.activeInHierarchy);
+
+            yield return Click(app.Settings.PrivacyButton);
+            Assert.AreEqual(AdSettings.PrivacyPolicyUrl, opened);
+        }
+
+        void AssertShowsOwned()
+        {
+            Assert.IsFalse(app.ShopScreen.BuyButton.gameObject.activeInHierarchy);
+            Assert.IsFalse(app.ShopScreen.RestoreButton.gameObject.activeInHierarchy);
+            Assert.IsTrue(app.ShopScreen.StatusBox.activeInHierarchy);
+            Assert.AreEqual(Strings.Get(Strings.Key.AdsRemoved), app.ShopScreen.StatusLabel.text);
         }
     }
 }
