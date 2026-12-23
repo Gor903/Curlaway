@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.Purchasing;
 
 namespace Curlaway.Ads
@@ -15,9 +16,12 @@ namespace Curlaway.Ads
         const string StoreName = GooglePlay.Name;
 #endif
 
+        const float RestoreTimeoutSeconds = 15f;
+
         StoreController store;
         Product removeAds;
         Action<RestoreResult> restoreDone;
+        int restoreAttempt;
 
         public event Action RemoveAdsOwned;
         public event Action Changed;
@@ -63,11 +67,23 @@ namespace Curlaway.Ads
                 FinishRestore(RestoreResult.Failed);
                 return;
             }
+            GiveUpLater(++restoreAttempt);
             store.RestoreTransactions((ok, _) =>
             {
                 if (!ok) FinishRestore(RestoreResult.Failed);
             });
         }
+
+        // IAP refreshes purchases itself when the game regains focus, and that swallows the answer to a restore still running.
+        async void GiveUpLater(int attempt)
+        {
+            await Awaitable.WaitForSecondsAsync(RestoreTimeoutSeconds);
+            if (attempt == restoreAttempt) FinishRestore(RestoreResult.Failed);
+        }
+
+        // IAP hands over an empty list when Google Play could not be asked, so empty only means "not bought" once the store has clearly answered.
+        public static RestoreResult ResultWhenEmpty(bool productLoaded, bool online) =>
+            productLoaded && online ? RestoreResult.NothingFound : RestoreResult.Failed;
 
         // The answer can come from more than one callback; only the first one counts.
         void FinishRestore(RestoreResult result)
@@ -91,7 +107,7 @@ namespace Curlaway.Ads
             bool owned = false;
             foreach (ConfirmedOrder order in orders.ConfirmedOrders) owned |= Contains(order);
             if (owned) Grant();
-            else FinishRestore(RestoreResult.NothingFound);
+            else FinishRestore(ResultWhenEmpty(removeAds != null, Application.internetReachability != NetworkReachability.NotReachable));
         }
 
         void OnPurchasePending(PendingOrder order)
