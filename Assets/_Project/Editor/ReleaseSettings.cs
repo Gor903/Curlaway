@@ -21,7 +21,7 @@ namespace Curlaway.Editor
         public const string CompanyName = "Gor903";
 
         /// <summary>Shown to users. The version code is the one the store orders by.</summary>
-        public const string VersionName = "1.1.5";
+        public const string VersionName = "1.1.6";
 
         /// <summary>
         /// Android 8.0. Not a preference: Unity 6000.6's AndroidSdkVersions enum
