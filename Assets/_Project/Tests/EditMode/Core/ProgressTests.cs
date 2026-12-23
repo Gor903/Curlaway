@@ -215,6 +215,42 @@ namespace Curlaway.Tests.Core
             Assert.IsNotNull(old.rewardedStyles);
             Assert.IsFalse(old.adsRemoved);
         }
+
+        [Test]
+        public void RemoveAds_GoesOnlyAfterTheStoreMissesItOnEnoughLaunches()
+        {
+            Progress p = AdFree();
+            for (int i = 1; i < Progress.MissingLaunchesBeforeAdsReturn; i++)
+            {
+                p.NoteRemoveAdsMissing();
+                Assert.IsTrue(p.Data.adsRemoved);
+            }
+            p.NoteRemoveAdsMissing();
+            Assert.IsFalse(p.Data.adsRemoved);
+        }
+
+        [Test]
+        public void RemoveAds_SeenAgain_StartsTheCountOver()
+        {
+            Progress p = AdFree();
+            for (int i = 1; i < Progress.MissingLaunchesBeforeAdsReturn; i++) p.NoteRemoveAdsMissing();
+            p.GrantRemoveAds();
+            p.NoteRemoveAdsMissing();
+            Assert.IsTrue(p.Data.adsRemoved);
+        }
+
+        static Progress AdFree()
+        {
+            var progress = new Progress(SaveRules.NewGame(Config, 3), Config, new[] { 3 });
+            progress.GrantRemoveAds();
+            return progress;
+        }
+
+        [Test]
+        public void Normalise_KeepsTheMissingCount()
+        {
+            Assert.AreEqual(1, SaveRules.Normalise(new SaveData { adsRemoved = true, removeAdsMissing = 1 }, Config, 3).removeAdsMissing);
+        }
     }
 
     public class OnboardingTests
