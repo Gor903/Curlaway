@@ -1,5 +1,8 @@
 name: pages
 
+# https://gor903.github.io/Curlaway/             marketing page (App Store)
+# https://gor903.github.io/Curlaway/support/     support page (App Store)
+# https://gor903.github.io/Curlaway/terms/       terms of use (the game's Shop links here)
 # https://gor903.github.io/Curlaway/privacy/     privacy policy (both stores and the game link here)
 # https://gor903.github.io/Curlaway/store-art/   store pictures
 on:
@@ -29,7 +32,7 @@ jobs:
       - name: Site folder
         run: |
           mkdir -p _site
-          cp -r privacy store-art _site/
+          cp -r index.html privacy support terms store-art _site/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v5
